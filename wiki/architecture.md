@@ -1,0 +1,103 @@
+# Architecture
+
+## Overview
+
+The site is a static, client-side single-page app. The page layout and text are data, in
+`src/app-spec.ts`. A generic renderer turns that data into Lit templates. There is no server; the
+only network calls are for JSON data files and, in the Chat UI tab, an LLM endpoint the visitor
+chooses.
+
+```
+index.html
+  └─ src/main.ts
+       ├─ registers custom elements (data-table, rich-content, a2ui-chat, a2ui-tabs-host)
+       ├─ imports global, data-table and chat CSS
+       └─ mounts <app-root> into #app
+            └─ new A2UIRenderer(appSpec).render()
+                 └─ renderComponent('root') → recursive, by id
+```
+
+## The spec format (A2UI)
+
+`src/app-spec.ts` exports `appSpec`, typed as `UpdateComponentsMessage`:
+
+```ts
+{
+  version: 'v0.11',
+  updateComponents: {
+    surfaceId: 'main',
+    components: A2UIComponent[]   // a flat list; parents point to children by id
+  }
+}
+```
+
+The format follows the A2UI idea of a flat list of components that refer to each other by id.
+The site uses its own set of component types (see [components.md](components.md)).
+
+Current component tree:
+
+```
+root (Column)
+├── header (Row)
+│   ├── header-img (Image)
+│   └── header-bio (RichContent)
+└── tabs (Tabs)
+    ├── tab-panel-0  Computer Scientist (Column): intro, education list, publications table
+    ├── tab-panel-1  Educator (Column): intro, students table, courses table
+    ├── tab-panel-2  Software Engineer (Column): intro, patents list, projects table
+    ├── tab-panel-3  Martial Artist (Column): intro and three Sections (image floated beside text)
+    └── tab-panel-4  Chat UI (Chat)
+```
+
+To see the full resolved tree, run `npm run dump-spec`.
+
+## Renderer (`src/a2ui/renderer.ts`)
+
+- The constructor builds a `Map<id, component>`. If two components share an id, the later one
+  wins.
+- `render()` starts at `root`. If there is no `root`, it shows an error paragraph.
+- `renderChildById(id)` looks up a child. A missing id renders
+  `Error: component "<id>" not found` on the page. It does not throw, and the build does not
+  catch it.
+- `renderComponent()` is a `switch` on `component`, with one `renderX()` method per type.
+- `Tabs` is rendered as `<a2ui-tabs-host>`, which receives the renderer itself. That lets it
+  render the active panel's child by id.
+
+## Custom elements
+
+| Element | File | Has state | Notes |
+|---|---|---|---|
+| `<app-root>` | `src/main.ts` | No | Holds the renderer |
+| `<a2ui-tabs-host>` | `src/a2ui/tabs-host.ts` | Active tab index | Renders every panel and shows only the active one (`.tab-panel.active`) |
+| `<data-table>` | `src/components/data-table.ts` | Data, sorting, grouping, search | Fetches `dataUrl` once; see [data.md](data.md) |
+| `<rich-content>` | `src/components/rich-content.ts` | No | Renders `htmlContent` with `unsafeHTML` |
+| `<a2ui-chat>` | `src/components/chat.ts` | Connection, messages, streaming | See [chat.md](chat.md) |
+
+Every element overrides `createRenderRoot() { return this; }`, so it renders to **light DOM**.
+This is deliberate: the global stylesheets in `src/styles/` can then style everything without
+shadow DOM parts or CSS variables. New elements must do the same.
+
+## Styling
+
+- `src/styles/global.css` covers page layout, the header row, tabs, `Section` clearfix,
+  Markdown and the responsive rules.
+- `src/styles/data-table.css` and `src/styles/chat.css` cover their components.
+- The font (Open Sans) is loaded from Google Fonts in `index.html`.
+
+## Build and deploy
+
+- `vite.config.ts` sets `base: '/info/'` because the site is served from a repo sub-path. Asset
+  URLs in `index.html` (for example the favicon) include `/info/`.
+- `npm run build` runs `tsc` (type-check only, `noEmit`) and then `vite build` into `dist/`.
+  Files in `public/` are copied as is.
+- `npm run deploy` publishes `dist/` to the `gh-pages` branch with the `gh-pages` package.
+
+## Known limitations
+
+- `DataTable.dataUrl` and image `src` values are absolute production URLs, so local runs read the
+  deployed data and images.
+- These `TableOptions` fields are accepted but have no effect: `paging`, `filtering`,
+  `headerStyle` and `tableLayout`.
+- `public/data/education.json` is not used by any component. The education list is written as
+  Markdown in the spec.
+- There are no automated tests. The checks are `npm run build` plus looking at the page.
