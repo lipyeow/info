@@ -4,15 +4,56 @@ import { unsafeHTML } from 'lit/directives/unsafe-html.js';
 import { repeat } from 'lit/directives/repeat.js';
 import {
   TableController,
+  FlexRender,
   flexRender,
-  getCoreRowModel,
-  getSortedRowModel,
-  getFilteredRowModel,
-  getGroupedRowModel,
+  tableFeatures,
+  columnFilteringFeature,
+  globalFilteringFeature,
+  rowSortingFeature,
+  columnGroupingFeature,
+  rowAggregationFeature,
+  rowExpandingFeature,
+  columnVisibilityFeature,
+  createFilteredRowModel,
+  createSortedRowModel,
+  createGroupedRowModel,
+  filterFn_includesString,
+  sortFn_alphanumeric,
+  sortFn_basic,
+  sortFn_datetime,
+  sortFn_text,
+  aggregationFn_max,
+  type Cell,
   type ColumnDef,
   type SortingState,
   type GroupingState,
 } from '@tanstack/lit-table';
+
+type Row = Record<string, unknown>;
+
+// The table features this component uses. TanStack Table v9 only provides the
+// APIs of registered features, and string names (e.g. 'max') resolve only to
+// registered functions. The sort functions are the ones 'auto' picks from.
+const features = tableFeatures({
+  columnFilteringFeature,
+  globalFilteringFeature,
+  rowSortingFeature,
+  columnGroupingFeature,
+  rowAggregationFeature,
+  rowExpandingFeature,
+  columnVisibilityFeature,
+  filteredRowModel: createFilteredRowModel(),
+  sortedRowModel: createSortedRowModel(),
+  groupedRowModel: createGroupedRowModel(),
+  filterFns: { includesString: filterFn_includesString },
+  sortFns: {
+    alphanumeric: sortFn_alphanumeric,
+    basic: sortFn_basic,
+    datetime: sortFn_datetime,
+    text: sortFn_text,
+  },
+  aggregationFns: { max: aggregationFn_max },
+});
 
 export interface ColSpec {
   title: string;
@@ -49,6 +90,13 @@ export function toStyleString(style?: Record<string, string>): string {
     .join(';');
 }
 
+// Render a body cell with its column's cell template. Unlike FlexRender({ cell }),
+// this also renders "placeholder" cells (the grouped column in rows inside a
+// group), so each row still shows its own value in that column.
+function renderCell(cell: Cell<typeof features, Row>) {
+  return flexRender(cell.column.columnDef.cell, cell.getContext());
+}
+
 @customElement('data-table')
 export class DataTable extends LitElement {
   @property({ type: String, attribute: 'data-url' })
@@ -64,7 +112,7 @@ export class DataTable extends LitElement {
   options: TableOptions = {};
 
   @state()
-  private _data: Record<string, unknown>[] = [];
+  private _data: Row[] = [];
 
   @state()
   private _sorting: SortingState = [];
@@ -75,7 +123,6 @@ export class DataTable extends LitElement {
   @state()
   private _grouping: GroupingState = [];
 
-  @state()
   // Ids of collapsed groups. Group ids (e.g. "title:Database Systems I") don't
   // change when searching or sorting, so collapsed groups stay collapsed and all
   // others stay expanded.
@@ -85,7 +132,7 @@ export class DataTable extends LitElement {
   @state()
   private _loading = true;
 
-  private tableController = new TableController<Record<string, unknown>>(this);
+  private tableController = new TableController<typeof features, Row>(this);
 
   // Use light DOM for global CSS
   createRenderRoot() {
@@ -129,9 +176,9 @@ export class DataTable extends LitElement {
     }
   }
 
-  private _buildColumns(): ColumnDef<Record<string, unknown>, unknown>[] {
+  private _buildColumns(): ColumnDef<typeof features, Row>[] {
     return this.colspecs.map((cs) => {
-      const col: ColumnDef<Record<string, unknown>, unknown> = {
+      const col: ColumnDef<typeof features, Row> = {
         accessorKey: cs.field,
         header: cs.title,
         enableGrouping: this.options.grouping ?? false,
@@ -213,7 +260,8 @@ export class DataTable extends LitElement {
     const isDense = this.options.padding === 'dense';
     const maxHeight = this.options.maxBodyHeight ?? 'none';
 
-    const tableOptions: Parameters<typeof this.tableController.table>[0] = {
+    const table = this.tableController.table({
+      features,
       columns,
       data: this._data,
       state: {
@@ -223,20 +271,11 @@ export class DataTable extends LitElement {
       },
       onSortingChange: this._handleSortingChange,
       getIsRowExpanded: (row) => !this._collapsed.has(row.id),
-      getCoreRowModel: getCoreRowModel(),
-      getSortedRowModel: getSortedRowModel(),
-      getFilteredRowModel: getFilteredRowModel(),
       globalFilterFn: 'includesString',
       // Search every column. TanStack's default skips a column whose first
       // row's value isn't a string or number (e.g. null).
       getColumnCanGlobalFilter: () => true,
-    };
-
-    if (this.options.grouping && this._grouping.length > 0) {
-      tableOptions.getGroupedRowModel = getGroupedRowModel();
-    }
-
-    const table = this.tableController.table(tableOptions);
+    });
     // Count data rows after search but before grouping, so group headers
     // aren't counted as records.
     const rowCount = table.getPreGroupedRowModel().rows.length;
@@ -289,7 +328,7 @@ export class DataTable extends LitElement {
                           ${
                             header.isPlaceholder
                               ? null
-                              : html`${flexRender(header.column.columnDef.header, header.getContext())}${
+                              : html`${FlexRender({ header })}${
                                   header.column.getIsSorted() === 'asc'
                                     ? html`<span class="sort-indicator">▲</span>`
                                     : header.column.getIsSorted() === 'desc'
@@ -329,9 +368,7 @@ export class DataTable extends LitElement {
                                     const meta = cell.column.columnDef.meta as
                                       { cellStyle?: Record<string, string> } | undefined;
                                     const style = toStyleString(meta?.cellStyle);
-                                    return html`<td style="${style}">
-                                      ${flexRender(cell.column.columnDef.cell, cell.getContext())}
-                                    </td>`;
+                                    return html`<td style="${style}">${renderCell(cell)}</td>`;
                                   })}
                                 </tr>
                               `,
@@ -346,9 +383,7 @@ export class DataTable extends LitElement {
                         const meta = cell.column.columnDef.meta as
                           { cellStyle?: Record<string, string> } | undefined;
                         const style = toStyleString(meta?.cellStyle);
-                        return html`<td style="${style}">
-                          ${flexRender(cell.column.columnDef.cell, cell.getContext())}
-                        </td>`;
+                        return html`<td style="${style}">${renderCell(cell)}</td>`;
                       })}
                     </tr>
                   `;

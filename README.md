@@ -17,7 +17,7 @@ and has no backend.
 
 | | |
 |---|---|
-| Stack | TypeScript, Lit 3, Vite 8, `@tanstack/lit-table`, `marked` |
+| Stack | TypeScript, Lit 3, Vite 8, `@tanstack/lit-table` 9, `marked` 18 |
 | Node | 26 (LTS), pinned in `.nvmrc` and required by `engines` in `package.json`. Run `nvm use` (or `nvm install` the first time). |
 | Page content | `src/app-spec.ts` |
 | Table data | `public/data/*.json` |
