@@ -675,6 +675,27 @@ describe('names and text', () => {
     }
   });
 
+  it('data-static is written exactly <span data-static="omit">…</span>', () => {
+    const MESSAGE =
+      'write data-static exactly as <span data-static="omit">…</span>, with no other <span> inside';
+    const withText = (text: string) =>
+      problems({
+        'content/tabs/educator.yaml': EDUCATOR.replace('text: Courses', `text: '${text}'`),
+      });
+    expect(withText('A <span data-static="omit">secret</span> B')).toEqual([]);
+    for (const text of [
+      'A <span data-static=omit>secret</span>',
+      'A <span data-static="omit ">secret</span>',
+      'A <span title="x>y" data-static="omit">secret</span>',
+      'A <span data-static="omit"><span>x</span> secret</span>',
+      'A <span data-static="omit">secret',
+      'A <SPAN DATA-STATIC="omit">secret</SPAN>',
+    ]) {
+      const at = 12 + text.toLowerCase().indexOf('data-static');
+      expect(withText(text), text).toEqual([`content/tabs/educator.yaml:5:${at}: ${MESSAGE}`]);
+    }
+  });
+
   it('uses the base path for table data URLs', () => {
     const root = mkdtempSync(join(tmpdir(), 'content-'));
     dirs.push(root);

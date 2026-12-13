@@ -92,14 +92,23 @@ test.describe('visitors with JavaScript', () => {
     await expect(page.locator('#static-content')).toHaveCount(0);
   });
 
-  test("see the static copy if the app's script fails to load, not a blank page", async ({
-    browser,
-  }) => {
-    const page = await isolatedPage(browser);
-    await page.route('**/assets/*.js', (route) => route.abort());
-    await page.goto('./');
-    await expect(page.locator('#static-content')).toBeVisible();
-    await expect(page.locator('html')).not.toHaveClass(/\bjs\b/);
-    await page.context().close();
-  });
+  for (const [how, failure] of [
+    ['fails to load', 'abort'],
+    ['throws', 'throw'],
+  ] as const) {
+    test(`see the static copy if the app's script ${how}, not a blank page`, async ({
+      browser,
+    }) => {
+      const page = await isolatedPage(browser);
+      await page.route('**/assets/*.js', (route) =>
+        failure === 'abort'
+          ? route.abort()
+          : route.fulfill({ contentType: 'text/javascript', body: 'throw new Error("broken");' }),
+      );
+      await page.goto('./');
+      await expect(page.locator('#static-content')).toBeVisible();
+      await expect(page.locator('html')).not.toHaveClass(/\bjs\b/);
+      await page.context().close();
+    });
+  }
 });

@@ -13,7 +13,7 @@ the data files, through `src/content/publish.ts`, so it can't drift from the pag
 | Static copy of the content | `index.html`, in `<div id="static-content">` | Every tab as a `<section>` (the tab title as `<h2>`; the content's headings, including those in Markdown, one level lower), the header, and every table with **all** its rows as a real `<table>`, plus links to the data files and `llms.txt` |
 | `<head>` tags | `index.html` | `<meta name="description">`, `<link rel="canonical">`, Open Graph tags for link previews (site name, title, description, address, header photo), `twitter:card`, a link to `llms-full.txt`, and JSON-LD structured data: a schema.org `ProfilePage` whose `mainEntity` is a `Person` (name, other name, description, address, photo, location, `sameAs` profile links) |
 | `llms.txt` | `/info/llms.txt` | A short Markdown summary following the [llms.txt](https://llmstxt.org) convention: the name, the description, the tabs, and links to `llms-full.txt`, each data file (with its row count) and the profile links |
-| `llms-full.txt` | `/info/llms-full.txt` | The whole page as Markdown: the header, each tab's text and headings (Markdown headings one level lower, under the tab's `##`), image captions, and every table with all its rows. Links are full addresses |
+| `llms-full.txt` | `/info/llms-full.txt` | The whole page as Markdown: the header, each tab's text and headings (Markdown headings one level lower, under the tab's `##`, except inside lists and quotes), image captions, and every table with all its rows. Relative links and images are made full addresses, except inside code |
 
 The description, the name and the links come from `about` in `content/site.yaml`, which the
 content author writes ([content-format.md](content-format.md#contentsiteyaml)). Nothing there is
@@ -21,11 +21,16 @@ shown on the page itself.
 
 ## Leaving something out of the static copy
 
-Content wrapped in `<span data-static="omit">…</span>` (in `RichContent`, Markdown, a heading or
-a caption) shows on the page as usual but is left out of the static copy in `index.html` and of
-`llms-full.txt`. The header uses it for the email address and the separator after it, so the
-address isn't in what the build writes for crawlers and AI agents. The span can't contain another
-`<span>`. (`llms.txt` holds no page content.)
+Content wrapped in `<span data-static="omit">…</span>` (in `RichContent`, Markdown, a heading, a
+caption or a table label) shows on the page as usual but is left out of everything the build
+writes for crawlers and AI agents: the static copy in `index.html`, `llms.txt` and
+`llms-full.txt`. It is left out even inside a Markdown code sample. The header uses it for the
+email address and the separator after it.
+
+The build removes it with a pattern (`src/content/omit.ts`), so it must be written exactly that
+way: no other attributes, double quotes, and no `<span>` inside. The content check rejects any
+other use of `data-static` (for example `data-static=omit`, or a span left open), so a slip fails
+the build instead of exposing what it was meant to hide.
 
 The address is still in the app's JavaScript, since the page shows it.
 
@@ -35,10 +40,11 @@ The address is still in the app's JavaScript, since the page shows it.
   that will run the app (one that supports JavaScript modules), and `.js #static-content` is
   hidden by an inline style. So the static copy never shows, not even before the app's
   script loads.
-- If a script fails to load or throws before the app mounts, the same inline script removes
-  the class again, so the visitor sees the static copy instead of a blank page. It ignores
-  images and stylesheets that fail to load.
-- When the app mounts, `src/main.ts` removes the static copy, so it doesn't stay in the page.
+- Once the app has rendered, `src/main.ts` removes the static copy, so it doesn't stay in the
+  page.
+- If the app's script fails to load or throws before then, the inline script removes the
+  class again; if the app fails to render, `src/main.ts` does. Either way the visitor sees the
+  static copy instead of a blank page. Images and stylesheets that fail to load are ignored.
 - In a browser with JavaScript off, the static copy is what the visitor sees: unstyled, but
   complete and readable.
 - Its images use `loading="lazy"`, so hidden images aren't downloaded twice.
@@ -88,14 +94,20 @@ rows. It is one request, cached like the rest of the site.
   - the static copy has every tab, heading, Markdown block, image and table row (value by
     value, with link columns linking to the right address), leaves out the email address, and
     escapes table values;
-  - Markdown headings move down a level; empty, `0` and `false` values aren't linked; a shared
-    data file is listed once;
+  - content marked `data-static="omit"` is left out of every output, from every field, even
+    inside code;
+  - Markdown headings move down a level (including underlined ones, and not inside code
+    blocks) and relative links become full addresses (not inside code); empty, `0` and
+    `false` values aren't linked; a shared data file is listed once;
   - the `<head>` tags and JSON-LD match `about`, and leave out empty fields;
   - `fillIndexHtml()` keeps `$` sequences as written;
-  - `llms.txt` links every data file and profile;
+  - `llms.txt` links every data file and profile, with brackets in names escaped;
   - `llms-full.txt` has every tab, heading, Markdown block and table row, value by value,
     leaves out the email address, and keeps a row on one line whatever its values hold;
-  - `htmlToText()`: quoting styles, entities, images in links, brackets, scripts and styles.
+  - `htmlToText()`: quoting styles, entities (numbers that aren't characters become U+FFFD),
+    images in links, alt text decoded once, brackets, scripts and styles, and its own marker
+    character in the content.
+- `tests/unit/content-load.test.ts` checks that `data-static` in any other form is rejected.
 - `tests/unit/vite-plugin.test.ts` runs the plugin in a real dev server on a small content
   folder: it fills `index.html` and serves both files, and with a content mistake it still
   serves the page and reports the mistake.
@@ -105,4 +117,5 @@ rows. It is one request, cached like the rest of the site.
   - a browser with JavaScript off shows every tab, heading and table row;
   - `llms.txt` and `llms-full.txt` are served as text;
   - with JavaScript, the copy is hidden while the app's script loads, and removed once it
-    mounts; if the script fails to load, the copy shows.
+    mounts; if the script fails to load or throws, the copy shows. (A failed first render,
+    handled in `src/main.ts`, isn't tested in the browser.)

@@ -164,6 +164,27 @@ describe('static copy of the content', () => {
     expect(links).toEqual(['llms.txt', 'llms-full.txt', ...tables.map((t) => t.dataUrl)]);
   });
 
+  it('leaves out marked content wherever it is, even inside code', () => {
+    const marked = (where: string) => `${where} <span data-static="omit">secret</span>`;
+    const table = { ...fakeTable('x', 'x.json', [{ title: 'A', field: 'a' }]), label: marked('L') };
+    const { page: p, dataDir } = fakePage(
+      [
+        { id: 'h', component: 'Heading', text: marked('H'), level: 2 },
+        { id: 'm', component: 'Markdown', content: `\`${marked('code')}\`` },
+        { id: 'r', component: 'RichContent', htmlContent: marked('R') },
+        table,
+      ],
+      { 'x.json': [] },
+    );
+    for (const out of [
+      renderStaticContent(p, dataDir),
+      renderLlmsFullTxt(p, dataDir),
+      renderLlmsTxt(p, dataDir),
+    ]) {
+      expect(out).not.toContain('secret');
+    }
+  });
+
   it('escapes table values, which are plain text', () => {
     const { page: p, dataDir } = fakePage(
       [fakeTable('x', 'x.json', [{ title: 'A', field: 'a' }])],
@@ -294,18 +315,29 @@ describe('llms.txt', () => {
   });
 
   it('links to llms-full.txt and every data file, by full address', () => {
-    expect(text).toContain(`](${page.about.url}llms-full.txt)`);
+    expect(text).toContain(`](<${page.about.url}llms-full.txt>)`);
     for (const t of tables) {
-      expect(text).toContain(`](${new URL(t.dataUrl, page.about.url).href}): `);
+      expect(text).toContain(`](<${new URL(t.dataUrl, page.about.url).href}>): `);
       expect(text).toContain(`${rowsOf(t).length} rows`);
     }
   });
 
   it('lists the profile links as named links', () => {
     for (const url of page.about.sameAs ?? []) {
-      expect(text).toContain(`](${url})`);
+      expect(text).toContain(`](<${url}>)`);
     }
     expect(text).not.toMatch(/^- </m);
+  });
+
+  it('escapes brackets in table names', () => {
+    const table = {
+      ...fakeTable('x', 'x.json', [{ title: 'A', field: 'a' }]),
+      label: '[1] Talks.',
+    };
+    const { page: p, dataDir } = fakePage([table], { 'x.json': [] });
+    expect(renderLlmsTxt(p, dataDir)).toContain(
+      '- [\\[1\\] Talks](<https://example.com/info/data/x.json>): T tab, 0 rows, JSON',
+    );
   });
 });
 
@@ -326,8 +358,12 @@ describe('llms-full.txt', () => {
     expect(headings).toEqual(expected);
   });
 
-  it('has every Markdown block as written', () => {
-    for (const c of ofType('Markdown')) expect(text).toContain(c.content.replace(OMITTED, ''));
+  it('has the text of every Markdown block', () => {
+    // As read: headings and links may be rewritten, but every word is there.
+    const all = shown(marked.parse(text, { async: false }));
+    for (const c of ofType('Markdown')) {
+      expect(all).toContain(shown(marked.parse(c.content.replace(OMITTED, ''), { async: false })));
+    }
   });
 
   it('leaves out the email address, which the header marks data-static="omit"', () => {
@@ -337,7 +373,7 @@ describe('llms-full.txt', () => {
     expect(text).toContain('Dublin, CA, USA');
   });
 
-  it('leaves out marked content in Markdown and captions too', () => {
+  it('leaves out marked content in Markdown and captions, the same as the static copy', () => {
     const { page: p, dataDir } = fakePage([
       {
         id: 'm',
@@ -354,6 +390,7 @@ describe('llms-full.txt', () => {
     const out = renderLlmsFullTxt(p, dataDir);
     expect(out).not.toContain('secret');
     expect(out).toContain('Keep  this');
+    expect(renderStaticContent(p, dataDir)).not.toContain('secret');
   });
 
   it.each(tables.map((t) => [t.id, t] as const))('has every row of %s, value by value', (_, t) => {
@@ -379,19 +416,35 @@ describe('llms-full.txt', () => {
     });
   });
 
-  it('moves Markdown headings down a level and makes site links absolute', () => {
+  it('moves Markdown headings down a level and makes relative links absolute', () => {
     const { page: p, dataDir } = fakePage([
       {
         id: 'm',
         component: 'Markdown',
-        content:
-          '# One\n\nSee [cv](/info/cv.pdf) and <a href="/info/x">x</a>.\n\n```\n# not a heading\n```',
+        content: [
+          '# One',
+          '',
+          'Two',
+          '---',
+          '',
+          "See [cv](/info/cv.pdf), [talk](talk.pdf), <a href='/info/x'>x</a>, [ext](https://e/) and `[a](/info/y)`.",
+          '',
+          '````',
+          '```',
+          '# not a heading',
+          '```',
+          '````',
+        ].join('\n'),
       },
     ]);
     const out = renderLlmsFullTxt(p, dataDir);
     expect(out).toContain('\n## One\n');
+    expect(out).toContain('\n### Two\n');
     expect(out).toContain('[cv](https://example.com/info/cv.pdf)');
-    expect(out).toContain('<a href="https://example.com/info/x">');
+    expect(out).toContain('[talk](https://example.com/info/talk.pdf)');
+    expect(out).toContain("<a href='https://example.com/info/x'>");
+    expect(out).toContain('[ext](https://e/)');
+    expect(out).toContain('`[a](/info/y)`');
     expect(out).toContain('\n# not a heading\n');
   });
 
@@ -443,6 +496,22 @@ describe('htmlToText', () => {
     expect(
       htmlToText('<style>p{}</style><script>x()</script><!-- c --><a href="https://x/">[1]</a>'),
     ).toBe('[\\[1\\]](<https://x/>)');
+  });
+
+  it("turns numbers that aren't characters into U+FFFD instead of failing", () => {
+    expect(htmlToText('a&#1114112;b&#xD800;c&#0;d&#xFFFFFFFF;e&#99999999999999999999;f')).toBe(
+      'a\uFFFDb\uFFFDc\uFFFDd\uFFFDe\uFFFDf',
+    );
+  });
+
+  it("isn't confused by its own marker character in the content", () => {
+    expect(htmlToText('x \uE0000\uE000 &#xE000;0&#xE000; <a href="https://l/">l</a>')).toBe(
+      'x 0 \uFFFD0\uFFFD [l](<https://l/>)',
+    );
+  });
+
+  it("decodes an image's alt text once", () => {
+    expect(htmlToText('<img alt="x &lt;y&gt; z"> <img alt="&amp;amp;">')).toBe('x <y> z &amp;');
   });
 
   it('resolves relative links against a base address', () => {

@@ -204,10 +204,11 @@ Notes for content authors:
   `RichContent.htmlContent`, `Image.src`, `DataTable.label`, and each column's `title` and
   `field`. Optional text may be empty, as in `link: { text: "" }`.
 - **Leaving something out of the static copy.** Wrap it in `<span data-static="omit">…</span>`
-  (in `htmlContent`, Markdown, a heading or a caption, with no other `<span>` inside) to show it
-  on the page but leave it out of what the build writes for search engines and AI agents (the
-  copy in `index.html`, and `llms-full.txt`).
-  The header uses it for the email address. See [agents.md](agents.md).
+  (in `htmlContent`, Markdown, a heading, a caption or a table label) to show it on the page but
+  leave it out of what the build writes for search engines and AI agents (the copy in
+  `index.html`, `llms.txt` and `llms-full.txt`). Write it exactly so: no other attributes,
+  double quotes, and no `<span>` inside; the check rejects anything else. The header uses it for
+  the email address. See [agents.md](agents.md).
 - **No invisible characters.** Non-breaking and other special spaces, zero-width characters,
   soft hyphens, line separators and the controls that change text direction are rejected,
   because nobody can see them in the file. That includes ones written as escapes in quoted
@@ -243,6 +244,7 @@ children, id and data file are still checked, and if `site.yaml` can't be read, 
 | No unknown fields (catches typos) | `content/tabs/educator.yaml:31:5: unknown field "colspec" in DataTable` |
 | Required fields are present, with the right types | `content/tabs/educator.yaml:12:12: Heading "level" must be a number from 1 to 6` |
 | No invisible characters | `content/site.yaml:13:30: non-breaking space; write &nbsp; instead` |
+| `data-static` is written exactly `<span data-static="omit">…</span>` | `content/site.yaml:34:13: write data-static exactly as <span data-static="omit">…</span>, with no other <span> inside` |
 | Ids are well formed, unique and not reserved | `content/tabs/educator.yaml:22:9: id "swe-projects" is already used in content/tabs/software-engineer.yaml:41:9` |
 | Every `DataTable` has an id | `content/tabs/educator.yaml:20:5: DataTable needs an "id"` |
 | `site.yaml` and `content/tabs/` agree, and tab titles are unique | `content/tabs/teacher.yaml is not listed in content/site.yaml "tabs"` |

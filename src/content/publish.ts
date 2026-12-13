@@ -12,7 +12,7 @@
 // drift from the page. Plain Node code, called by the Vite plugin.
 import { readFileSync } from 'node:fs';
 import { basename, join } from 'node:path';
-import { Marked } from 'marked';
+import { Lexer, Marked } from 'marked';
 import type {
   A2UIComponent,
   ColSpec,
@@ -22,6 +22,7 @@ import type {
 } from '../a2ui/types.js';
 import { childIdsOf } from '../a2ui/validate.js';
 import type { SitePage } from './load.js';
+import { omit } from './omit.js';
 
 type Row = Record<string, unknown>;
 
@@ -108,12 +109,21 @@ const NAMED_ENTITIES: Record<string, string> = {
   trade: '™',
 };
 
-/** Decode HTML entities: the common named ones, and every numeric one. */
+/** htmlToText's marker character (private use), which content can't produce. */
+const MARK = '\uE000';
+
+/**
+ * Decode HTML entities: the common named ones, and every numeric one. A number that isn't a
+ * character (or is htmlToText's marker) becomes U+FFFD, as browsers show it.
+ */
 function decodeEntities(text: string): string {
   return text.replace(/&(#x[0-9a-f]+|#[0-9]+|[a-z]+);/gi, (entity, name: string) => {
     if (name[0] === '#') {
       const code = name[1].toLowerCase() === 'x' ? parseInt(name.slice(2), 16) : Number(name.slice(1));
-      return code === 0xa0 ? ' ' : String.fromCodePoint(code);
+      if (code === 0xa0) return ' ';
+      const valid =
+        Number.isInteger(code) && code > 0 && code <= 0x10ffff && (code < 0xd800 || code > 0xdfff);
+      return valid && String.fromCodePoint(code) !== MARK ? String.fromCodePoint(code) : '\uFFFD';
     }
     return NAMED_ENTITIES[name.toLowerCase()] ?? entity;
   });
@@ -154,21 +164,22 @@ export function htmlToText(html: string, base?: string): string {
       return href;
     }
   };
-  // Links are set aside as numbered markers (private-use characters) while tags are removed,
-  // because a Markdown link's <address> looks like a tag; then they are put back.
-  const links: string[] = [];
+  // Links and image descriptions are set aside as numbered markers while tags are removed and
+  // entities decoded: a Markdown link's <address> looks like a tag, and both are already plain
+  // text. Then they are put back. (The input's own marker characters are dropped first.)
+  const kept: string[] = [];
+  const keep = (text: string) => `${MARK}${kept.push(text) - 1}${MARK}`;
   const text = decodeEntities(
     html
+      .replaceAll(MARK, '')
       .replace(/<(script|style)\b[\s\S]*?<\/\1\s*>/gi, '')
       .replace(/<!--[\s\S]*?-->/g, '')
-      .replace(/<img\b[^>]*>/gi, (tag) => attribute(tag, 'alt') ?? '')
       .replace(/<a\b([^>]*)>([\s\S]*?)<\/a\s*>/gi, (_, attrs: string, inner: string) => {
         const href = attribute(` ${attrs}`, 'href');
         const label = htmlToText(inner);
-        if (!href) return label;
-        links.push(markdownLink(label || href, resolve(href)));
-        return `\uE000${links.length - 1}\uE000`;
+        return href ? keep(markdownLink(label || href, resolve(href))) : keep(label);
       })
+      .replace(/<img\b[^>]*>/gi, (tag) => keep((attribute(tag, 'alt') ?? '').replace(/\s+/g, ' ').trim()))
       .replace(/<br\s*\/?>/gi, '\n')
       .replace(/<\/(p|div|h[1-6]|li|tr)\s*>/gi, '\n')
       .replace(/<[^>]+>/g, ''),
@@ -179,31 +190,47 @@ export function htmlToText(html: string, base?: string): string {
     .join('\n')
     .replace(/\n{3,}/g, '\n\n')
     .trim()
-    .replace(/\uE000(\d+)\uE000/g, (_, i: string) => links[Number(i)]);
+    .replace(new RegExp(`${MARK}(\\d+)${MARK}`, 'g'), (_, i: string) => kept[Number(i)]);
+}
+
+/** A URL scheme such as https: or mailto:, at the start of an address. */
+const SCHEME = /^[a-z][a-z\d+.-]*:/i;
+
+/**
+ * Markdown or HTML with relative link and image addresses made absolute, except inside code
+ * spans (`...`). Addresses with a scheme, and #fragments, are left alone.
+ */
+function absoluteLinks(text: string, absolute: (path: string) => string): string {
+  const fix = (address: string) => (SCHEME.test(address) || address.startsWith('#') ? address : absolute(address));
+  return text.replace(
+    /(`+)[\s\S]*?\1|(\]\()(?!<)([^)\s]+)|\b(href|src)=(["'])(.*?)\5/gi,
+    (match, _ticks, open?: string, address?: string, name?: string, quote?: string, value?: string) => {
+      if (open) return `${open}${fix(address!)}`;
+      if (name) return `${name}=${quote}${fix(value!)}${quote}`;
+      return match;
+    },
+  );
 }
 
 /**
  * Markdown for llms-full.txt, from a Markdown block of the page: headings one level down
- * (under the tab's "##"), and site-relative links and images made absolute.
+ * (under the tab's "##"), and relative links and images made absolute. It uses the same
+ * parser as the page, so code blocks, and headings underlined with === or ---, are read the
+ * same way. Headings inside lists and quotes keep their level.
  */
 function shiftMarkdown(markdown: string, absolute: (path: string) => string): string {
-  let fence: string | undefined;
-  return markdown
-    .split('\n')
-    .map((line) => {
-      const opening = /^\s*(`{3,}|~{3,})/.exec(line);
-      if (opening) {
-        if (!fence) fence = opening[1][0];
-        else if (opening[1][0] === fence) fence = undefined;
-        return line;
+  return new Lexer()
+    .lex(markdown)
+    .map((token) => {
+      if (token.type === 'code') return token.raw;
+      if (token.type === 'heading') {
+        const level = Math.min(token.depth + 1, 6);
+        const after = /\n*$/.exec(token.raw)![0];
+        return `${'#'.repeat(level)} ${absoluteLinks(token.text, absolute)}${after}`;
       }
-      if (fence) return line;
-      return line
-        .replace(/^(#{1,5})(\s)/, '#$1$2')
-        .replace(/\]\((\/[^)\s]*)/g, (_, path: string) => `](${absolute(path)}`)
-        .replace(/\b(href|src)="(\/[^"]*)"/g, (_, name: string, path: string) => `${name}="${absolute(path)}"`);
+      return absoluteLinks(token.raw, absolute);
     })
-    .join('\n');
+    .join('');
 }
 
 /**
@@ -215,12 +242,6 @@ function cellLink(col: ColSpec, value: unknown): { href: string; text: string } 
   return { href: (col.link.prefix ?? '') + String(value), text: col.link.text || String(value) };
 }
 
-/**
- * Content marked <span data-static="omit">…</span> stays on the page but is left out of the
- * static copy and llms-full.txt.
- */
-const OMIT = /<span\b[^>]*\bdata-static\s*=\s*["']omit["'][^>]*>[\s\S]*?<\/span\s*>/gi;
-const omit = (text: string) => text.replace(OMIT, '');
 
 // ── Static HTML ───────────────────────────────────────────────────────────
 
@@ -241,12 +262,12 @@ export function renderStaticContent(page: SitePage, dataDir: string): string {
           .join('\n')}</div>`;
       case 'Heading': {
         const level = Math.min(c.level + 1, 6);
-        return `<h${level}>${c.text}</h${level}>`;
+        return `<h${level}>${omit(c.text)}</h${level}>`;
       }
       case 'Markdown':
-        return staticMarked.parse(c.content, { async: false });
+        return staticMarked.parse(omit(c.content), { async: false });
       case 'RichContent':
-        return `<div>${c.htmlContent}</div>`;
+        return `<div>${omit(c.htmlContent)}</div>`;
       case 'Image':
         return image(c);
       case 'DataTable':
@@ -277,14 +298,14 @@ export function renderStaticContent(page: SitePage, dataDir: string): string {
       `<a href="llms-full.txt">llms-full.txt</a>. Table data: ${files.join(', ')}.</p></footer>`,
     '</div>',
   ]
-    .join('\n')
-    .replace(OMIT, '');
+    .join('\n');
 }
 
 function image(c: ImageComponent): string {
-  const alt = c.alt ?? htmlToText(c.caption ?? '');
+  const caption = c.caption && omit(c.caption);
+  const alt = c.alt ?? htmlToText(caption ?? '');
   const img = `<img src="${esc(c.src)}" alt="${esc(alt)}" loading="lazy">`;
-  return c.caption ? `<figure>${img}<figcaption>${c.caption}</figcaption></figure>` : img;
+  return caption ? `<figure>${img}<figcaption>${caption}</figcaption></figure>` : img;
 }
 
 function table(c: DataTableComponent, rows: Row[], dataUrl: string): string {
@@ -302,7 +323,7 @@ function table(c: DataTableComponent, rows: Row[], dataUrl: string): string {
     .join('\n');
   return [
     `<table id="${esc(c.id)}">`,
-    `<caption>${c.label} (${rows.length} rows; <a href="${esc(dataUrl)}">JSON</a>)</caption>`,
+    `<caption>${omit(c.label)} (${rows.length} rows; <a href="${esc(dataUrl)}">JSON</a>)</caption>`,
     `<thead><tr>${head}</tr></thead>`,
     `<tbody>\n${body}\n</tbody>`,
     '</table>',
@@ -368,7 +389,8 @@ export function fillIndexHtml(html: string, page: SitePage, dataDir: string): st
 // ── llms.txt ──────────────────────────────────────────────────────────────
 
 /** "Scientific articles I have (co-)authored" from a table's label. */
-const tableName = (table: DataTableComponent) => htmlToText(table.label).replace(/[.:;]+$/, '');
+const tableName = (table: DataTableComponent) =>
+  htmlToText(omit(table.label)).replace(/[.:;]+$/, '');
 
 /** A short Markdown summary with links, following the llms.txt convention (llmstxt.org). */
 export function renderLlmsTxt(page: SitePage, dataDir: string): string {
@@ -385,8 +407,8 @@ export function renderLlmsTxt(page: SitePage, dataDir: string): string {
     '',
     '## Content',
     '',
-    `- [Full content as Markdown](${src.absolute('llms-full.txt')}): every tab, with every table's rows`,
-    `- [Home page](${about.url})`,
+    `- ${markdownLink('Full content as Markdown', src.absolute('llms-full.txt'))}: every tab, with every table's rows`,
+    `- ${markdownLink('Home page', about.url)}`,
     '',
     '## Data',
     '',
@@ -394,13 +416,13 @@ export function renderLlmsTxt(page: SitePage, dataDir: string): string {
       .dataFiles()
       .map(
         ({ tab, table }) =>
-          `- [${tableName(table)}](${src.absolute(table.dataUrl)}): ${tab} tab, ` +
+          `- ${markdownLink(tableName(table), src.absolute(table.dataUrl))}: ${tab} tab, ` +
           `${src.rows(table).length} rows, JSON`,
       ),
   ];
   if (about.sameAs?.length) {
     const label = (url: string) => url.replace(/^https?:\/\//, '').replace(/\/$/, '');
-    lines.push('', '## Elsewhere', '', ...about.sameAs.map((url) => `- [${label(url)}](${url})`));
+    lines.push('', '## Elsewhere', '', ...about.sameAs.map((url) => `- ${markdownLink(label(url), url)}`));
   }
   return lines.join('\n') + '\n';
 }

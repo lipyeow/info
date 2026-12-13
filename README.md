@@ -79,6 +79,7 @@ server work without `fsevents`, and the `prepare` script installs the git hooks 
 │   │   ├── schema.ts       Every component's fields (Zod): the single source of truth
 │   │   ├── load.ts         Reads content/, checks it, and builds the flat spec
 │   │   ├── publish.ts      Static HTML, <head> tags and llms.txt for search engines and AI agents
+│   │   ├── omit.ts         <span data-static="omit">: content left out of those
 │   │   ├── vite-plugin.ts  The Vite plugin: serves the content to the app, fills index.html
 │   │   └── site.ts         Content folder paths, and loaders for Node code
 │   ├── a2ui/

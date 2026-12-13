@@ -27,6 +27,7 @@ import {
   leafSchemas,
   requiredText,
 } from './schema.js';
+import { misusedOmit } from './omit.js';
 
 /** Thrown when the content has problems. `problems` lists every one, as "file:line:col: message". */
 export class ContentError extends Error {
@@ -244,11 +245,19 @@ class Loader {
       Scalar: (_, node) => {
         anchor(node);
         if (typeof node.value !== 'string' || !node.range) return;
+        const source = text.slice(node.range[0], node.range[1]);
+        if (misusedOmit(node.value) !== undefined) {
+          this.report(
+            file,
+            node.range[0] + Math.max(source.search(/data-static/i), 0),
+            'write data-static exactly as <span data-static="omit">…</span>, with no other <span> inside',
+          );
+        }
         // Check the value, so characters written as escapes in quoted text are caught too.
         const found = findInvisible(node.value);
         if (!found) return;
         // Point at the character if it is written as is; otherwise at the value's start.
-        const written = findInvisible(text.slice(node.range[0], node.range[1]));
+        const written = findInvisible(source);
         const at = node.range[0] + (written?.index ?? 0);
         const message =
           found.code === NBSP
