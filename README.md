@@ -200,7 +200,7 @@ hook), and a problem stops the build with its file, line and column. Among them:
 
   | Hook | Runs | Time |
   |---|---|---|
-  | pre-commit | ESLint `--fix` and Prettier on the staged files only (`lint-staged`); `npm run check-content` when content YAML is staged | 1–2 s |
+  | pre-commit | ESLint `--fix` and Prettier on the staged files only (`lint-staged`); `npm run check-content` when content YAML or a data file is staged | 1–2 s |
   | pre-push | `npm run typecheck` and `npm test` | about 5 s |
 
   The browser tests are too slow for a hook. `npm run deploy` runs them instead.

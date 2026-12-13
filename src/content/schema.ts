@@ -6,20 +6,30 @@
 // The loader (src/content/load.ts) validates content against them.
 import { z } from 'zod';
 
-/** Text: a string, or a number turned into one. Surrounding whitespace is removed. */
+/**
+ * Text: a string, or a number turned into one. Surrounding whitespace is removed. (A number
+ * written in a way its value doesn't keep, such as 3.10, reaches the schema as the text
+ * written; see toPlain() in load.ts.)
+ */
 const text = z.union([z.string(), z.number()]).transform((v) => String(v).trim());
+
+/** Text that must not be empty (after trimming). */
+export const requiredText = text.pipe(z.string().min(1, 'must not be empty'));
 
 /** CSS properties, e.g. { minWidth: 100px }. */
 const styleMap = z.record(z.string(), text);
 
 export const ID_PATTERN = /^[a-z0-9]+(-[a-z0-9]+)*$/;
+
+/** A data file's name, e.g. pubs.json: a file in public/data/, not a path or URL. */
+export const DATA_FILE_PATTERN = /^[\w.-]+\.json$/;
 const id = z
   .string()
   .regex(ID_PATTERN, 'must be lowercase letters, digits and hyphens, e.g. "swe-projects"');
 
 export const colSpecSchema = z.strictObject({
-  title: text,
-  field: text,
+  title: requiredText,
+  field: requiredText,
   cellStyle: styleMap.optional(),
   defaultSort: z.enum(['asc', 'desc']).optional(),
   defaultGroupOrder: z.number().optional(),
@@ -49,22 +59,22 @@ export const leafSchemas = {
       [z.literal(1), z.literal(2), z.literal(3), z.literal(4), z.literal(5), z.literal(6)],
       { error: 'must be a number from 1 to 6' },
     ),
-    text,
+    text: requiredText,
   }),
   Markdown: z.strictObject({
     component: z.literal('Markdown'),
     id: id.optional(),
-    content: text,
+    content: requiredText,
   }),
   RichContent: z.strictObject({
     component: z.literal('RichContent'),
     id: id.optional(),
-    htmlContent: text,
+    htmlContent: requiredText,
   }),
   Image: z.strictObject({
     component: z.literal('Image'),
     id: id.optional(),
-    src: text,
+    src: requiredText,
     alt: text.optional(),
     caption: text.optional(),
     float: z.enum(['left', 'right']).optional(),
@@ -79,10 +89,10 @@ export const leafSchemas = {
     data: z
       .string()
       .regex(
-        /^[\w.-]+\.json$/,
+        DATA_FILE_PATTERN,
         'must be the name of a .json file in public/data/, e.g. "pubs.json"',
       ),
-    label: text,
+    label: requiredText,
     colspecs: z.array(colSpecSchema).min(1),
     options: tableOptionsSchema,
   }),

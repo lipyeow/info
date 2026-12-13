@@ -62,9 +62,11 @@ children, so the chatbot reads the content top to bottom.
 ## Content loader (`src/content/`)
 
 - `schema.ts` defines every component's fields with Zod. It is the single source of truth: the
-  types in `src/a2ui/types.ts` are derived from it with `import type`, so Zod stays out of the
-  page's bundle.
-- `load.ts` exports `loadContent(contentDir, dataDir)`. It is plain Node code: it parses the YAML
+  types in `src/a2ui/types.ts` are derived from it with `import type` (except the containers',
+  whose only fields are child ids), so Zod stays out of the page's bundle.
+- `load.ts` exports `loadContent(contentDir, dataDir, options?)` (options: `base`, the site's
+  URL path, and `root`, which paths in messages are relative to). It is plain Node code: it
+  parses the YAML
   (keeping positions), validates, checks the data files, assigns ids, flattens the tree, and runs
   `validateSpec()`. On problems it throws a `ContentError` listing all of them as
   `file:line:col: message`.

@@ -18,7 +18,13 @@ import {
 import type { z } from 'zod';
 import type { A2UIComponent, UpdateComponentsMessage } from '../a2ui/types.js';
 import { validateSpec } from '../a2ui/validate.js';
-import { ID_PATTERN, containerSchemas, leafSchemas } from './schema.js';
+import {
+  DATA_FILE_PATTERN,
+  ID_PATTERN,
+  containerSchemas,
+  leafSchemas,
+  requiredText,
+} from './schema.js';
 
 /** Thrown when the content has problems. `problems` lists every one, as "file:line:col: message". */
 export class ContentError extends Error {
@@ -35,9 +41,53 @@ export interface LoadOptions {
   root?: string;
 }
 
-// Invisible characters nobody can see in a file. Non-breaking spaces have an HTML spelling.
+// Characters nobody can see in a file: spaces that aren't plain spaces, zero-width and
+// formatting characters, line separators, and the controls that change text direction.
+// Non-breaking spaces have an HTML spelling, &nbsp;.
 const NBSP = 0xa0;
-const INVISIBLE = new Set([NBSP, 0x200b, 0x200c, 0x200d, 0x2060, 0x202f, 0xfeff]);
+const INVISIBLE = new Set([
+  NBSP,
+  0xad, // soft hyphen
+  0x61c, // Arabic letter mark
+  0x200b,
+  0x200c,
+  0x200d,
+  0x200e,
+  0x200f, // zero-width characters and direction marks
+  0x2028,
+  0x2029, // line and paragraph separators
+  0x202a,
+  0x202b,
+  0x202c,
+  0x202d,
+  0x202e, // direction embeddings and overrides
+  0x202f, // narrow no-break space
+  0x2060,
+  0x2061,
+  0x2062,
+  0x2063,
+  0x2064, // word joiner and invisible operators
+  0x2066,
+  0x2067,
+  0x2068,
+  0x2069, // direction isolates
+  0xfeff, // zero-width no-break space (byte order mark)
+]);
+
+/** The first invisible character in `text`: its code and its index in UTF-16 units. */
+function findInvisible(text: string): { code: number; index: number } | undefined {
+  let index = 0;
+  for (const ch of text) {
+    const code = ch.codePointAt(0)!;
+    if (INVISIBLE.has(code)) return { code, index };
+    index += ch.length;
+  }
+  return undefined;
+}
+
+/** Ids the build gives its own components. */
+const isReservedId = (id: string) =>
+  id === 'root' || id === 'header' || id === 'tabs' || id.startsWith('tab-');
 
 /**
  * Load `contentDir` (site.yaml and tabs/*.yaml), checking table columns against the JSON
@@ -66,23 +116,29 @@ class Loader {
   private ids = new Map<string, string>(); // explicit id -> where it was defined
   private titles = new Map<string, string>(); // tab title -> where it was defined
   private headerIds: string[] = [];
+  private tabsDir: string;
+  private tabsPath: string;
 
   constructor(
     private contentDir: string,
     private dataDir: string,
     private base: string,
     private root: string,
-  ) {}
+  ) {
+    this.tabsDir = join(contentDir, 'tabs');
+    this.tabsPath = this.shown(this.tabsDir);
+  }
 
   load(): UpdateComponentsMessage {
     const site = this.parse(join(this.contentDir, 'site.yaml'));
-    const tabNames = site?.doc ? this.loadSite(site) : [];
+    // If site.yaml can't be read, still check every tab file, so one run reports everything.
+    const tabNames = site?.doc ? this.loadSite(site) : this.tabFiles();
 
     const tabItems: { title: string; child: string }[] = [];
     const tabsRoot = { id: 'tabs', component: 'Tabs' as const, tabs: tabItems };
     const tabComponents: A2UIComponent[][] = [];
     for (const name of tabNames) {
-      const file = this.parse(join(this.contentDir, 'tabs', `${name}.yaml`));
+      const file = this.parse(join(this.tabsDir, `${name}.yaml`));
       if (!file?.doc) continue;
       const before = this.components.length;
       const title = this.loadTab(file, name);
@@ -118,7 +174,7 @@ class Loader {
 
   /** Read and parse one YAML file, recording syntax and YAML-feature problems. */
   private parse(absPath: string): SourceFile | undefined {
-    const path = relative(this.root, absPath) || absPath;
+    const path = this.shown(absPath);
     if (!existsSync(absPath)) {
       this.problems.push(`${path}: file not found`);
       return undefined;
@@ -142,10 +198,14 @@ class Loader {
       this.report(file, at, 'only one document per file (remove the "---")');
     }
     const doc = docs[0];
-    for (const err of doc.errors) {
-      this.report(file, err.pos[0], err.message.replace(/\s+at line \d+, column \d+[\s\S]*$/, ''));
-    }
+    const yamlMessage = (message: string) =>
+      message.replace(/\s+at line \d+, column \d+[\s\S]*$/, '');
+    for (const err of doc.errors) this.report(file, err.pos[0], yamlMessage(err.message));
     if (doc.errors.length > 0) return file;
+    // Warnings are things YAML accepts but this format doesn't, such as tags ("!foo").
+    for (const warning of doc.warnings) {
+      this.report(file, warning.pos[0], yamlMessage(warning.message));
+    }
 
     let aliases = false;
     const anchor = (node: YamlNode) => {
@@ -163,30 +223,41 @@ class Loader {
       Scalar: (_, node) => {
         anchor(node);
         if (typeof node.value !== 'string' || !node.range) return;
-        const chars = [...text.slice(node.range[0], node.range[1])];
-        const index = chars.findIndex((ch) => INVISIBLE.has(ch.codePointAt(0)!));
-        if (index === -1) return;
-        const code = chars[index].codePointAt(0)!;
-        const offset = chars.slice(0, index).join('').length;
+        // Check the value, so characters written as escapes in quoted text are caught too.
+        const found = findInvisible(node.value);
+        if (!found) return;
+        // Point at the character if it is written as is; otherwise at the value's start.
+        const written = findInvisible(text.slice(node.range[0], node.range[1]));
+        const at = node.range[0] + (written?.index ?? 0);
         const message =
-          code === NBSP
+          found.code === NBSP
             ? 'non-breaking space; write &nbsp; instead'
-            : `invisible character U+${code.toString(16).toUpperCase().padStart(4, '0')}; remove it`;
-        this.report(file, node.range[0] + offset, message);
+            : `invisible character U+${found.code.toString(16).toUpperCase().padStart(4, '0')}; remove it`;
+        this.report(file, at, message);
       },
     });
-    // An alias's value can't be checked in place, so the rest of this file isn't checked.
+    // An alias stands for a value written elsewhere, so the rest of this file can't be
+    // checked in place. It is checked once the alias is removed.
     if (aliases) return file;
     file.doc = doc;
     return file;
+  }
+
+  /** The .yaml files in the tabs folder, as tab names, sorted. */
+  private tabFiles(): string[] {
+    if (!existsSync(this.tabsDir)) return [];
+    return readdirSync(this.tabsDir)
+      .filter((f) => f.endsWith('.yaml') && statSync(join(this.tabsDir, f)).isFile())
+      .map((f) => f.slice(0, -'.yaml'.length))
+      .sort();
   }
 
   /** site.yaml: the header components and the tab order. Returns the tab file names. */
   private loadSite(site: SourceFile): string[] {
     const root = site.doc!.contents;
     if (!isMap(root)) {
-      this.report(site, root?.range?.[0], 'site.yaml must have "header" and "tabs"');
-      return [];
+      this.report(site, root?.range?.[0] ?? 0, 'site.yaml must have "header" and "tabs"');
+      return this.tabFiles();
     }
     this.checkKeys(site, root, ['header', 'tabs'], 'site.yaml');
 
@@ -201,10 +272,9 @@ class Loader {
       });
     }
 
-    const tabsDir = join(this.contentDir, 'tabs');
-    const tabsPath = relative(this.root, tabsDir) || tabsDir;
     const tabs = root.get('tabs', true);
     const names: string[] = [];
+    const listed = new Set<string>();
     if (tabs === undefined) this.report(site, root.range?.[0], 'site.yaml needs "tabs"');
     else if (!isSeq(tabs) || tabs.items.length === 0) {
       this.report(site, tabs.range?.[0], '"tabs" must be a list of one or more tab file names');
@@ -212,35 +282,34 @@ class Loader {
       for (const item of tabs.items) {
         const at = (item as YamlNode).range?.[0];
         const name = isScalar(item) ? item.value : undefined;
+        if (typeof name === 'string') listed.add(name);
         if (typeof name !== 'string' || !ID_PATTERN.test(name)) {
           this.report(
             site,
             at,
             'a tab name is lowercase letters, digits and hyphens, e.g. "educator"',
           );
+        } else if (name === 'header') {
+          // The header's components get the ids header.0, header.1, ..., as a tab's would.
+          this.report(site, at, 'the tab name "header" is reserved for the header');
         } else if (names.includes(name)) {
           this.report(site, at, `tab "${name}" is listed twice`);
-        } else if (!existsSync(join(tabsDir, `${name}.yaml`))) {
-          this.report(site, at, `tab "${name}" has no file ${tabsPath}/${name}.yaml`);
+        } else if (!existsSync(join(this.tabsDir, `${name}.yaml`))) {
+          this.report(site, at, `tab "${name}" has no file ${this.tabsPath}/${name}.yaml`);
         } else names.push(name);
       }
     }
 
-    // Every file in content/tabs/ must be a listed .yaml file.
-    const sitePath = site.path;
-    if (existsSync(tabsDir)) {
-      for (const entry of readdirSync(tabsDir).sort()) {
-        const full = join(tabsDir, entry);
-        if (statSync(full).isDirectory()) {
-          this.problems.push(`${tabsPath}/${entry}: folders are not allowed in ${tabsPath}/`);
+    // Every file in the tabs folder must be a listed .yaml file.
+    if (existsSync(this.tabsDir)) {
+      for (const entry of readdirSync(this.tabsDir).sort()) {
+        const where = `${this.tabsPath}/${entry}`;
+        if (statSync(join(this.tabsDir, entry)).isDirectory()) {
+          this.problems.push(`${where}: folders are not allowed in ${this.tabsPath}/`);
         } else if (!entry.endsWith('.yaml')) {
-          this.problems.push(
-            `${tabsPath}/${entry}: only .yaml tab files are allowed in ${tabsPath}/`,
-          );
-        } else if (!names.includes(entry.slice(0, -5)) && isSeq(tabs)) {
-          const listed = tabs.items.some((t) => isScalar(t) && t.value === entry.slice(0, -5));
-          if (!listed)
-            this.problems.push(`${tabsPath}/${entry} is not listed in ${sitePath} "tabs"`);
+          this.problems.push(`${where}: only .yaml tab files are allowed in ${this.tabsPath}/`);
+        } else if (isSeq(tabs) && !listed.has(entry.slice(0, -'.yaml'.length))) {
+          this.problems.push(`${where} is not listed in ${site.path} "tabs"`);
         }
       }
     }
@@ -253,28 +322,26 @@ class Loader {
     if (!isMap(root)) {
       this.report(
         file,
-        root?.range?.[0],
+        root?.range?.[0] ?? 0,
         'a tab file needs "title" and either "children" or "component"',
       );
       return undefined;
     }
 
-    const titleNode = root.get('title', true);
+    const titleNode = root.get('title', true) as YamlNode | undefined;
     let title: string | undefined;
     if (titleNode === undefined) this.report(file, root.range?.[0], 'a tab file needs "title"');
-    else if (
-      !isScalar(titleNode) ||
-      typeof titleNode.value === 'object' ||
-      titleNode.value === ''
-    ) {
-      this.report(file, titleNode.range?.[0], '"title" must be text');
-    } else {
-      title = String(titleNode.value).trim();
-      const where = this.where(file, titleNode.range?.[0]);
-      const other = this.titles.get(title);
-      if (other)
-        this.report(file, titleNode.range?.[0], `tab title "${title}" is already used in ${other}`);
-      else this.titles.set(title, where);
+    else {
+      const result = requiredText.safeParse(toPlain(titleNode, file.text));
+      if (!result.success) {
+        this.report(file, titleNode.range?.[0], `"title" ${describe(result.error.issues[0])}`);
+      } else {
+        title = result.data;
+        const other = this.titles.get(title);
+        if (other) {
+          this.report(file, titleNode.range?.[0], `tab title "${title}" is already used in ${other}`);
+        } else this.titles.set(title, this.where(file, titleNode.range?.[0]));
+      }
     }
 
     const panelId = `tab-${name}`;
@@ -314,11 +381,8 @@ class Loader {
           'a single-component tab has no "id" (it is the tab panel)',
         );
       }
-      // Validate the component without the tab's own fields.
-      const copy = root.clone() as YAMLMap;
-      copy.delete('title');
-      copy.delete('id');
-      this.component(file, copy, panelId, 'tab', panelId);
+      // Check the component's fields; "title" belongs to the tab, and "id" was reported above.
+      this.component(file, root, panelId, 'tab', { forcedId: panelId, omit: ['title', 'id'] });
       return title;
     }
     this.report(
@@ -352,14 +416,15 @@ class Loader {
 
   /**
    * One component (and, for containers, its children). Appends it to this.components and
-   * returns its id, or undefined if it has problems.
+   * returns its id, or undefined if it has problems. Even then, everything that can still be
+   * checked is (its children, its id, its data file), so one run reports every problem.
    */
   private component(
     file: SourceFile,
     node: YamlNode | undefined,
     generatedId: string,
     parent: string,
-    forcedId?: string,
+    { forcedId, omit = [] }: { forcedId?: string; omit?: string[] } = {},
   ): string | undefined {
     const at = node?.range?.[0];
     if (!isMap(node)) {
@@ -382,18 +447,22 @@ class Loader {
     }
 
     if (type === 'Column' || type === 'Section') {
-      const values = this.validate(file, node, containerSchemas[type], type);
-      if (!values) return undefined;
+      const values = this.validate(file, node, containerSchemas[type], type, omit);
+      const childrenNode = node.get('children', true) as YamlNode | undefined;
+      if (!values) {
+        // The fields are wrong, but the children can still be checked.
+        this.registerId(file, node);
+        if (isSeq(childrenNode)) this.children(file, childrenNode, generatedId, type);
+        return undefined;
+      }
       const id = forcedId ?? this.id(file, node, values.id, generatedId);
-      const index = this.components.length;
-      this.components.push({ id, component: type, children: [] });
-      const childIds = this.children(
-        file,
-        node.get('children', true) as YamlNode,
-        generatedId,
-        type,
-      );
-      (this.components[index] as { children: string[] }).children = childIds;
+      const container: { id: string; component: typeof type; children: string[] } = {
+        id,
+        component: type,
+        children: [],
+      };
+      this.components.push(container);
+      container.children = this.children(file, childrenNode, generatedId, type);
       return id;
     }
 
@@ -402,8 +471,12 @@ class Loader {
       return undefined;
     }
     const leafType = type as keyof typeof leafSchemas;
-    const values = this.validate(file, node, leafSchemas[leafType], leafType);
-    if (!values) return undefined;
+    const values = this.validate(file, node, leafSchemas[leafType], leafType, omit);
+    if (!values) {
+      this.registerId(file, node);
+      if (leafType === 'DataTable') this.checkRawData(file, node);
+      return undefined;
+    }
     const id = forcedId ?? this.id(file, node, values.id, generatedId);
 
     if (leafType === 'Image') {
@@ -422,7 +495,7 @@ class Loader {
       if (grouped > 1) {
         this.report(file, at, `DataTable groups by ${grouped} columns; only one is supported`);
       }
-      this.checkData(file, node, table);
+      this.checkData(file, node, table.data, table.colspecs.map((c) => c.field));
       const { data, ...rest } = table;
       this.components.push({ ...rest, id, dataUrl: `${this.base}data/${data}` });
       return id;
@@ -438,8 +511,10 @@ class Loader {
     node: YAMLMap,
     schema: T,
     type: string,
+    omit: string[] = [],
   ): z.output<T> | undefined {
-    const input = node.toJSON();
+    const input = toPlain(node, file.text) as Record<string, unknown>;
+    for (const key of omit) delete input[key];
     const result = schema.safeParse(input);
     if (result.success) return stripUndefined(result.data);
 
@@ -450,7 +525,7 @@ class Loader {
         for (const key of issue.keys) {
           const owner = path.length ? node.getIn(path, true) : node;
           const keyNode = isMap(owner)
-            ? owner.items.find((p) => isScalar(p.key) && p.key.value === key)?.key
+            ? owner.items.find((p) => isScalar(p.key) && String(p.key.value) === key)?.key
             : undefined;
           this.report(
             file,
@@ -481,16 +556,17 @@ class Loader {
     return undefined;
   }
 
-  /** The component's id: its own (checked for format, reserved names and uniqueness) or generated. */
+  /** The component's id: its own (checked for reserved names and uniqueness) or generated. */
   private id(file: SourceFile, node: YAMLMap, own: string | undefined, generated: string): string {
     if (own === undefined) return generated;
     const at = (node.get('id', true) as YamlNode | undefined)?.range?.[0];
-    if (own === 'root' || own === 'header' || own === 'tabs' || own.startsWith('tab-')) {
+    if (isReservedId(own)) {
       this.report(
         file,
         at,
         `id "${own}" is reserved (root, header, tabs and tab-... are used by the build)`,
       );
+      return own;
     }
     const other = this.ids.get(own);
     if (other) this.report(file, at, `id "${own}" is already used in ${other}`);
@@ -498,55 +574,54 @@ class Loader {
     return own;
   }
 
-  /** A table's data file exists, is a list of rows, and has every column the table shows. */
-  private checkData(
-    file: SourceFile,
-    node: YAMLMap,
-    table: z.output<typeof leafSchemas.DataTable>,
-  ) {
+  /** For a component with other problems: still check its id, if it is well formed. */
+  private registerId(file: SourceFile, node: YAMLMap) {
+    const own = node.get('id');
+    if (typeof own === 'string' && ID_PATTERN.test(own)) this.id(file, node, own, own);
+  }
+
+  /** For a DataTable with other problems: still check its data file and the columns it can. */
+  private checkRawData(file: SourceFile, node: YAMLMap) {
+    const data = node.get('data');
+    if (typeof data !== 'string' || !DATA_FILE_PATTERN.test(data)) return;
+    const colspecs = node.get('colspecs', true);
+    const fields = isSeq(colspecs)
+      ? colspecs.items.map((c) => (isMap(c) ? c.get('field') : undefined))
+      : [];
+    this.checkData(file, node, data, fields);
+  }
+
+  /**
+   * A table's data file exists, is a list of rows, and has every column the table shows.
+   * `fields[i]` is the field of colspecs[i]; non-text entries are skipped.
+   */
+  private checkData(file: SourceFile, node: YAMLMap, data: string, fields: unknown[]) {
     const dataAt = (node.get('data', true) as YamlNode | undefined)?.range?.[0];
-    const dataPath = join(this.dataDir, table.data);
-    const shownDir = (relative(this.root, this.dataDir) || this.dataDir) + '/';
+    const dataPath = join(this.dataDir, data);
     if (!existsSync(dataPath)) {
-      this.report(file, dataAt, `data file "${table.data}" is not in ${shownDir}`);
+      this.report(file, dataAt, `data file "${data}" is not in ${this.shown(this.dataDir)}/`);
       return;
     }
     let rows: unknown;
     try {
       rows = JSON.parse(readFileSync(dataPath, 'utf8'));
     } catch (err) {
-      this.report(
-        file,
-        dataAt,
-        `data file "${table.data}" is not valid JSON: ${(err as Error).message}`,
-      );
+      this.report(file, dataAt, `data file "${data}" is not valid JSON: ${(err as Error).message}`);
       return;
     }
-    if (
-      !Array.isArray(rows) ||
-      rows.length === 0 ||
-      rows.some((r) => !r || typeof r !== 'object' || Array.isArray(r))
-    ) {
-      this.report(
-        file,
-        dataAt,
-        `data file "${table.data}" must be a non-empty list of rows (objects)`,
-      );
+    if (!Array.isArray(rows) || rows.length === 0 || !rows.every(isRecord)) {
+      this.report(file, dataAt, `data file "${data}" must be a non-empty list of rows (objects)`);
       return;
     }
-    const keys = new Set(rows.flatMap((r) => Object.keys(r as object)));
+    const keys = new Set(rows.flatMap((r) => Object.keys(r)));
     const colspecs = node.get('colspecs', true);
-    table.colspecs.forEach((col, i) => {
-      if (keys.has(col.field)) return;
+    fields.forEach((field, i) => {
+      if (typeof field !== 'string' || keys.has(field)) return;
       const colNode = isSeq(colspecs) ? (colspecs.items[i] as YamlNode) : undefined;
       const fieldNode = isMap(colNode)
         ? (colNode.get('field', true) as YamlNode | undefined)
         : undefined;
-      this.report(
-        file,
-        fieldNode?.range?.[0] ?? dataAt,
-        `column "${col.field}" is not in ${table.data}`,
-      );
+      this.report(file, fieldNode?.range?.[0] ?? dataAt, `column "${field}" is not in ${data}`);
     });
   }
 
@@ -566,6 +641,11 @@ class Loader {
 
   // ── Reporting ────────────────────────────────────────────────────────
 
+  /** A path as shown in messages. */
+  private shown(path: string): string {
+    return relative(this.root, path) || path;
+  }
+
   private where(file: SourceFile, offset: number | undefined): string {
     if (offset === undefined) return file.path;
     const { line, col } = file.lines.linePos(offset);
@@ -575,6 +655,32 @@ class Loader {
   private report(file: SourceFile, offset: number | undefined, message: string) {
     this.problems.push(`${this.where(file, offset)}: ${message}`);
   }
+}
+
+/**
+ * A YAML node as plain data, for the schema. A number written in a way that its value
+ * doesn't keep (3.10, 007, 0x10, 1e3, .inf, or digits past what a number holds exactly)
+ * is passed on as the text written, so a text field keeps it exactly and a number field
+ * rejects it. Plain numbers such as 2 or 2020 stay numbers.
+ */
+function toPlain(node: unknown, text: string): unknown {
+  if (isMap(node)) {
+    const out: Record<string, unknown> = {};
+    for (const pair of node.items) {
+      const key = isScalar(pair.key) ? String(pair.key.value) : String(pair.key);
+      out[key] = toPlain(pair.value, text);
+    }
+    return out;
+  }
+  if (isSeq(node)) return node.items.map((item) => toPlain(item, text));
+  if (isScalar(node)) {
+    if (typeof node.value === 'number' && node.range) {
+      const written = text.slice(node.range[0], node.range[1]);
+      if (written !== String(node.value)) return written;
+    }
+    return node.value;
+  }
+  return node ?? null;
 }
 
 /** The value at `path` inside plain data. */

@@ -62,10 +62,11 @@ tabs:
 
 ### Tab files: `content/tabs/<name>.yaml`
 
-`<name>` uses lowercase letters, digits and hyphens (`software-engineer`). `content/tabs/` holds
-only these `.yaml` files: any other file or folder there is an error.
+`<name>` uses lowercase letters, digits and hyphens (`software-engineer`), and can't be
+`header` (see [Ids](#ids)). `content/tabs/` holds only these `.yaml` files: any other file or
+folder there is an error.
 
-A tab file has a `title`, the text on the tab button. Titles must be unique. The rest is one of
+A tab file has a `title`, the text on the tab button: non-empty text, unique across tabs. The rest is one of
 two shapes:
 
 **A stack of blocks** (most tabs). Give `children`; they are shown top to bottom. Don't write
@@ -156,7 +157,8 @@ Notes for content authors:
   files.
 - `root`, `header`, `tabs` and every id starting with `tab-` are reserved for the build.
 - Components without an `id` get one from their position, joined with dots, which an
-  author's id can never contain:
+  author's id can never contain. A tab can't be named `header`, so a tab's generated ids never
+  match the header's:
 
   | Where | Generated id |
   |---|---|
@@ -181,16 +183,22 @@ Notes for content authors:
 
   For example `label: "<i>Note: rows are grouped</i>"`.
 - **Yes or no is `true` or `false`.** `search: yes` is the text "yes", which the check rejects.
-- **Numbers.** `level` must be a number. Where a field expects text, a number is accepted and
-  turned into text, so `border: 1` and `text: 2020` both work.
-- **No invisible characters.** Non-breaking spaces and zero-width characters are rejected,
-  because nobody can see them in the file. Write `&nbsp;` in Markdown or HTML instead.
+- **Numbers.** `level` and `defaultGroupOrder` must be plain whole numbers (`2`, not `2.0`).
+  Where a field expects text, a number is accepted and kept exactly as written, so
+  `border: 1`, `text: 2020` and `text: 3.10` all work (the last stays "3.10", not "3.1").
+- **Text can't be empty** where it is required: `Heading.text`, `Markdown.content`,
+  `RichContent.htmlContent`, `Image.src`, `DataTable.label`, and each column's `title` and
+  `field`. Optional text may be empty, as in `link: { text: "" }`.
+- **No invisible characters.** Non-breaking and other special spaces, zero-width characters,
+  soft hyphens, line separators and the controls that change text direction are rejected,
+  because nobody can see them in the file. That includes ones written as escapes in quoted
+  text (`"\u00a0"`). Write `&nbsp;` in Markdown or HTML instead.
 - **Indent with spaces, never tabs.** Indentation is structure: a block indented under the wrong
   parent moves into that parent. The checks catch most such mistakes, but not all, so look at
   the result.
 - **Comments** (`# ...` on their own line) are allowed and ignored.
 - **Not allowed:** more than one document in a file (`---`), anchors and aliases (`&name`,
-  `*name`), and duplicate keys.
+  `*name`), tags (`!name`), and duplicate keys.
 - **Markdown tip:** for a paragraph that is all italics, use `_..._`, not `*...*`. With `*...*`,
   bold text that ends right before punctuation, as in `(**Inc.**)`, stops the italics from
   closing, and the asterisks show on the page.
@@ -201,6 +209,12 @@ Every check runs whenever the content is loaded: `npm run check-content`, `npm r
 `npm run build`, `npm test`, and the pre-commit hook when a file in `content/` is committed. The
 pre-push hook and `npm run deploy` run `npm test`. Each run reports every problem in every file,
 with its file, line and column, then stops.
+
+A few problems hide others until they are fixed, because what follows them can't be read: a file
+that isn't valid YAML, or uses an alias, isn't checked further; and when a component's fields
+are wrong, checks that need those fields (such as its columns against the data) wait. Its
+children, id and data file are still checked, and if `site.yaml` can't be read, every file in
+`content/tabs/` still is.
 
 | Check | Example message |
 |---|---|
@@ -217,7 +231,9 @@ with its file, line and column, then stops.
 | A floated `Image` is inside a `Section` | `content/tabs/martial-artist.yaml:8:9: a floated Image must be inside a Section` |
 | A `DataTable` groups by at most one column | `content/tabs/educator.yaml:20:5: DataTable groups by 2 columns; only one is supported` |
 | A table's `data` file exists in `public/data/` and is a list of rows | `content/tabs/educator.yaml:22:11: data file "teachng.json" is not in public/data/` |
-| Table columns match their data file | `content/tabs/educator.yaml:20:5: column "titel" is not in teaching.json` |
+| Table columns match their data file | `content/tabs/educator.yaml:27:36: column "titel" is not in teaching.json` |
+| Tab titles and required text aren't empty | `content/tabs/educator.yaml:1:8: "title" must not be empty` |
+| A tab isn't named `header` | `content/site.yaml:19:5: the tab name "header" is reserved for the header` |
 
 `npm run check-content` is the quickest way to see the report: one list, nothing else.
 
@@ -265,14 +281,19 @@ For the coding agent that builds this.
   (the base path `/info/` matches `base` in `vite.config.ts`). The renderer and the chatbot keep
   reading `dataUrl`, so neither changes.
 - **Flattening:** depth-first, each parent before its children: `root`, `header`, the header
-  components, `tabs`, then each tab's panel followed by its contents. That is the order of
-  `src/app-spec.ts` today, which the chatbot relies on (it reads components in list order).
-- **Schema:** `src/content/schema.ts`, with Zod, is the single source of truth. The flat A2UI
-  types in `src/a2ui/types.ts`, and `ColSpec` and `TableOptions` in
-  `src/components/data-table.ts`, become types derived from it (`z.infer`, imported with
+  components, `tabs`, then each tab's panel followed by its contents. That was the order of
+  the hand-written spec before the move, and the chatbot relies on it (it reads components in
+  list order).
+- **Schema:** `src/content/schema.ts`, with Zod, is the single source of truth for every
+  component's fields. The flat types of the components without children in `src/a2ui/types.ts`,
+  and `ColSpec` and `TableOptions`, are derived from it (`z.output`, imported with
   `import type`), so the schema and the types can't drift apart and Zod stays out of the page's
-  bundle. Container components have two shapes: children as components (authoring) and as ids
-  (flat).
+  bundle. `Column`, `Section`, `Row` and `Tabs` keep small hand-written flat types: their only
+  fields are child ids, which the content files don't have (children are written in place, and
+  `Row` and `Tabs` are made by the build).
+- **Numbers as text:** before validation, a number whose written form its value doesn't keep
+  (`3.10`, `007`, `1e3`, very long digits) is passed on as the text written, so a text field keeps
+  it exactly and a number field rejects it.
 - **Who calls what:**
   - The page: `src/app-spec.ts` re-exports the virtual module `virtual:site-content` as
     `appSpec`, so `src/main.ts` and `src/components/chat.ts` are unchanged.
@@ -287,10 +308,13 @@ For the coding agent that builds this.
   calling `loadContent()` with `content/` and `public/data/`, or in `--mode visual` with
   `tests/visual/content/` and `tests/visual/public/data/` (replacing today's `app-spec.js`
   redirect). It adds both folders to the dev server's watcher and invalidates the module when a
-  file is added, removed or changed, which reloads the page. It turns a `ContentError` into a
-  build error, shown in the dev server's overlay.
+  file or folder is added, removed or changed, which reloads the page; for `vite build --watch`
+  it registers every file in them. It turns a `ContentError` into a build error, shown in the
+  dev server's overlay.
 - **Tooling:** `content/` and `tests/visual/content/` are in `.prettierignore`. lint-staged runs
-  `npm run check-content` when a YAML file in either is staged. Dev dependencies: `yaml`, `zod`,
+  `npm run check-content` once when a content YAML file or a data file (`public/data/*.json`, or
+  its frozen copy) is staged. Deleting a file doesn't trigger it, but the pre-push `npm test`
+  catches the result. Dev dependencies: `yaml`, `zod`,
   and `tsx` (runs the scripts).
 - **Screenshot tests:** the frozen content moves from `tests/visual/frozen-spec.ts` to
   `tests/visual/content/` in this format; `tests/visual/public/` stays.

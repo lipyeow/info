@@ -294,8 +294,19 @@ children:
 
   it('reports an empty file', () => {
     expect(problems({ 'content/tabs/chat-ui.yaml': '' })).toEqual([
-      expect.stringMatching(/^content\/tabs\/chat-ui\.yaml.*(empty|needs "title")/),
+      'content/tabs/chat-ui.yaml: file is empty',
     ]);
+    expect(problems({ 'content/tabs/chat-ui.yaml': '# nothing yet\n' })).toEqual([
+      'content/tabs/chat-ui.yaml: file is empty',
+    ]);
+  });
+
+  it('rejects tags, which YAML accepts but this format does not', () => {
+    expect(
+      problems({
+        'content/tabs/educator.yaml': EDUCATOR.replace('text: Courses', 'text: !foo Courses'),
+      }),
+    ).toEqual([expect.stringMatching(/^content\/tabs\/educator\.yaml:5:11: .*!foo/)]);
   });
 });
 
@@ -394,6 +405,19 @@ describe('the checks, with the messages in wiki/content-format.md', () => {
     ).toEqual([
       'content/site.yaml:12:5: tab "chat-ui" has no file content/tabs/chat-ui.yaml',
       'content/tabs/educator.yaml:8:9: id "edu-teaching" is already used in content/site.yaml:7:9',
+    ]);
+  });
+
+  it('reports a reserved id once, even when it is used twice', () => {
+    expect(
+      problems({
+        'content/tabs/educator.yaml': educatorWith(
+          '  - component: Markdown\n    id: root\n    content: x\n',
+        ).replace('  - component: Heading\n', '  - component: Heading\n    id: root\n'),
+      }),
+    ).toEqual([
+      'content/tabs/educator.yaml:4:9: id "root" is reserved (root, header, tabs and tab-... are used by the build)',
+      'content/tabs/educator.yaml:19:9: id "root" is reserved (root, header, tabs and tab-... are used by the build)',
     ]);
   });
 
@@ -522,6 +546,169 @@ describe('the checks, with the messages in wiki/content-format.md', () => {
   });
 });
 
+describe('names and text', () => {
+  it('reserves the tab name "header", whose generated ids would collide with the header', () => {
+    expect(
+      problems({
+        'content/site.yaml': SITE.replace('  - chat-ui', '  - header'),
+        'content/tabs/header.yaml': CHAT,
+        'content/tabs/chat-ui.yaml': null,
+      }),
+    ).toEqual(['content/site.yaml:12:5: the tab name "header" is reserved for the header']);
+  });
+
+  it('keeps numbers in text fields exactly as written', () => {
+    const spec = load({
+      'content/tabs/educator.yaml': educatorWith(`  - component: Heading
+    level: 3
+    text: 3.10
+  - component: Heading
+    level: 3
+    text: 007
+  - component: Heading
+    level: 3
+    text: 12345678901234567890
+  - component: Heading
+    level: 3
+    text: 1e3
+`),
+    });
+    const texts = spec.updateComponents.components
+      .filter((c) => c.component === 'Heading')
+      .map((c) => (c as { text: string }).text);
+    expect(texts).toEqual(['Courses', '3.10', '007', '12345678901234567890', '1e3']);
+  });
+
+  it('accepts only plain whole numbers where a number is expected', () => {
+    expect(
+      problems({ 'content/tabs/educator.yaml': EDUCATOR.replace('level: 2', 'level: 2.0') }),
+    ).toEqual(['content/tabs/educator.yaml:4:12: Heading "level" must be a number from 1 to 6']);
+  });
+
+  it('requires a tab title to be non-empty text', () => {
+    expect(problems({ 'content/tabs/chat-ui.yaml': CHAT.replace('Chat UI', "'   '") })).toEqual([
+      'content/tabs/chat-ui.yaml:1:8: "title" must not be empty',
+    ]);
+    expect(problems({ 'content/tabs/chat-ui.yaml': CHAT.replace('Chat UI', 'true') })).toEqual([
+      'content/tabs/chat-ui.yaml:1:8: "title" must be text',
+    ]);
+    const spec = load({ 'content/tabs/chat-ui.yaml': CHAT.replace('Chat UI', '2020') });
+    expect(byId(spec.updateComponents.components).get('tabs')).toMatchObject({
+      tabs: [{ title: 'Educator' }, { title: '2020' }],
+    });
+  });
+
+  it('requires text in required text fields, but allows empty optional ones', () => {
+    expect(
+      problems({ 'content/tabs/educator.yaml': EDUCATOR.replace('text: Courses', "text: ''") }),
+    ).toEqual(['content/tabs/educator.yaml:5:11: Heading "text" must not be empty']);
+    expect(() =>
+      load({
+        'content/tabs/educator.yaml': EDUCATOR.replace(
+          '{ title: Title, field: title }',
+          '{ title: Title, field: title, link: { text: "" } }',
+        ),
+      }),
+    ).not.toThrow();
+  });
+
+  it('finds invisible characters written as escapes, and other invisible characters', () => {
+    expect(
+      problems({
+        'content/tabs/educator.yaml': EDUCATOR.replace('text: Courses', 'text: "Cour\\u00a0ses"'),
+      }),
+    ).toEqual(['content/tabs/educator.yaml:5:11: non-breaking space; write &nbsp; instead']);
+    for (const code of [0xad, 0x2028, 0x202e, 0x2066]) {
+      const ch = String.fromCharCode(code);
+      const hex = code.toString(16).toUpperCase().padStart(4, '0');
+      expect(
+        problems({
+          'content/tabs/educator.yaml': EDUCATOR.replace('text: Courses', `text: Cour${ch}ses`),
+        }),
+      ).toEqual([`content/tabs/educator.yaml:5:15: invisible character U+${hex}; remove it`]);
+    }
+  });
+
+  it('uses the base path for table data URLs', () => {
+    const root = mkdtempSync(join(tmpdir(), 'content-'));
+    dirs.push(root);
+    for (const [path, text] of Object.entries({
+      'content/site.yaml': SITE,
+      'content/tabs/educator.yaml': EDUCATOR,
+      'content/tabs/chat-ui.yaml': CHAT,
+      'public/data/teaching.json': ROWS,
+    })) {
+      mkdirSync(dirname(join(root, path)), { recursive: true });
+      writeFileSync(join(root, path), text);
+    }
+    const spec = loadContent(join(root, 'content'), join(root, 'public/data'), {
+      root,
+      base: '/other/',
+    });
+    expect(byId(spec.updateComponents.components).get('edu-teaching')).toMatchObject({
+      dataUrl: '/other/data/teaching.json',
+    });
+  });
+});
+
+describe('malformed input', () => {
+  it('reports a list item that is not a component', () => {
+    expect(problems({ 'content/tabs/educator.yaml': educatorWith('  - just text\n') })).toEqual([
+      'content/tabs/educator.yaml:17:5: expected a component (a set of fields starting with "component:")',
+    ]);
+  });
+
+  it('reports children that are missing or not a list', () => {
+    expect(problems({ 'content/tabs/educator.yaml': 'title: Educator\nchildren:\n' })).toEqual([
+      'content/tabs/educator.yaml:2:10: "children" must be a list of one or more components',
+    ]);
+    expect(
+      problems({
+        'content/tabs/educator.yaml': educatorWith('  - component: Section\n    children: x\n'),
+      }),
+    ).toEqual(['content/tabs/educator.yaml:18:15: Section "children" must be a list']);
+  });
+
+  it('reports a tab file that is a list or text instead of fields', () => {
+    expect(problems({ 'content/tabs/chat-ui.yaml': '- a\n- b\n' })).toEqual([
+      'content/tabs/chat-ui.yaml:1:1: a tab file needs "title" and either "children" or "component"',
+    ]);
+    expect(problems({ 'content/tabs/chat-ui.yaml': 'hello\n' })).toEqual([
+      'content/tabs/chat-ui.yaml:1:1: a tab file needs "title" and either "children" or "component"',
+    ]);
+  });
+
+  it('reports a missing site.yaml, and still checks the tab files', () => {
+    expect(
+      problems({ 'content/site.yaml': null, 'content/tabs/chat-ui.yaml': CHAT + 'colour: red\n' }),
+    ).toEqual([
+      'content/site.yaml: file not found',
+      'content/tabs/chat-ui.yaml:4:1: unknown field "colour" in Chat',
+    ]);
+  });
+
+  it('reports a missing tabs folder', () => {
+    expect(
+      problems({ 'content/tabs/educator.yaml': null, 'content/tabs/chat-ui.yaml': null }),
+    ).toEqual([
+      'content/site.yaml:11:5: tab "educator" has no file content/tabs/educator.yaml',
+      'content/site.yaml:12:5: tab "chat-ui" has no file content/tabs/chat-ui.yaml',
+    ]);
+  });
+
+  it('reports a tab name that is not text, and empty header and tabs lists', () => {
+    expect(problems({ 'content/site.yaml': SITE + '  - 5\n' })).toEqual([
+      'content/site.yaml:13:5: a tab name is lowercase letters, digits and hyphens, e.g. "educator"',
+    ]);
+    expect(problems({ 'content/site.yaml': 'header: []\ntabs: []\n' })).toEqual([
+      'content/site.yaml:1:9: "header" must be a list of one or more components',
+      'content/site.yaml:2:7: "tabs" must be a list of one or more tab file names',
+      'content/tabs/chat-ui.yaml is not listed in content/site.yaml "tabs"',
+      'content/tabs/educator.yaml is not listed in content/site.yaml "tabs"',
+    ]);
+  });
+});
+
 describe('tab files', () => {
   it('need a title', () => {
     expect(problems({ 'content/tabs/chat-ui.yaml': 'component: Chat\n' })).toEqual([
@@ -541,13 +728,13 @@ describe('tab files', () => {
   });
 
   it("can't be a single DataTable, Column or Section", () => {
-    expect(
-      problems({
-        'content/tabs/chat-ui.yaml': 'title: Chat UI\ncomponent: Section\nchildren: []\n',
-      }),
-    ).toContainEqual(
-      'content/tabs/chat-ui.yaml:1:1: a tab file has either "children" (a stack of blocks) or "component" (one component), not both',
-    );
+    for (const type of ['Column', 'Section']) {
+      expect(
+        problems({ 'content/tabs/chat-ui.yaml': `title: Chat UI\ncomponent: ${type}\n` }),
+      ).toEqual([
+        `content/tabs/chat-ui.yaml:2:12: a whole tab can't be a ${type}; put it under "children"`,
+      ]);
+    }
     expect(
       problems({ 'content/tabs/chat-ui.yaml': 'title: Chat UI\ncomponent: DataTable\nid: t\n' }),
     ).toEqual([
@@ -598,7 +785,57 @@ describe('reporting', () => {
       ),
       'content/tabs/chat-ui.yaml': CHAT + 'colour: red\n',
     });
-    expect(found).toHaveLength(4);
+    expect(found).toEqual([
+      'content/site.yaml:2:5: Image needs "alt" or "caption"',
+      'content/tabs/educator.yaml:4:12: Heading "level" must be a number from 1 to 6',
+      'content/tabs/educator.yaml:13:32: column "titel" is not in teaching.json',
+      'content/tabs/chat-ui.yaml:4:1: unknown field "colour" in Chat',
+    ]);
+  });
+
+  it('checks the children of a container whose own fields are wrong', () => {
+    expect(
+      problems({
+        'content/tabs/educator.yaml': educatorWith(`  - component: Section
+    colr: 1
+    children:
+      - component: Foo
+`),
+      }),
+    ).toEqual([
+      'content/tabs/educator.yaml:18:5: unknown field "colr" in Section',
+      'content/tabs/educator.yaml:20:20: unknown component "Foo"',
+    ]);
+  });
+
+  it("checks a component's id and data file even when its other fields are wrong", () => {
+    expect(
+      problems({
+        'content/tabs/educator.yaml': educatorWith(`  - component: DataTable
+    id: edu-teaching
+    label: Again
+    data: nope.json
+    colspecs: []
+    options: {}
+`),
+      }),
+    ).toEqual([
+      'content/tabs/educator.yaml:21:15: DataTable "colspecs" must not be empty',
+      'content/tabs/educator.yaml:18:9: id "edu-teaching" is already used in content/tabs/educator.yaml:8:9',
+      'content/tabs/educator.yaml:20:11: data file "nope.json" is not in public/data/',
+    ]);
+  });
+
+  it('still checks the tab files when site.yaml does not parse', () => {
+    expect(
+      problems({
+        'content/site.yaml': 'header: [\n',
+        'content/tabs/chat-ui.yaml': CHAT + 'colour: red\n',
+      }),
+    ).toEqual([
+      expect.stringMatching(/^content\/site\.yaml:\d+:\d+: /),
+      'content/tabs/chat-ui.yaml:4:1: unknown field "colour" in Chat',
+    ]);
   });
 
   it('throws a ContentError whose message lists the problems', () => {

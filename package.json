@@ -62,7 +62,6 @@
       "prettier --write"
     ],
     "*.{css,html,json}": "prettier --write",
-    "content/**/*.yaml": "npm run check-content --",
-    "tests/visual/content/**/*.yaml": "npm run check-content --"
+    "{content/**/*.yaml,tests/visual/content/**/*.yaml,public/data/*.json,tests/visual/public/data/*.json}": "npm run check-content --"
   }
 }

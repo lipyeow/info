@@ -1,5 +1,6 @@
 /// <reference types="vitest/config" />
-import { relative, resolve } from 'node:path';
+import { existsSync, readdirSync } from 'node:fs';
+import { join, relative, resolve } from 'node:path';
 import { defineConfig, type Plugin } from 'vite';
 import { ContentError, loadContent } from './src/content/load.js';
 import { SITE, VISUAL } from './src/content/site.js';
@@ -7,6 +8,14 @@ import { SITE, VISUAL } from './src/content/site.js';
 // `--mode visual` builds the test-only page for the screenshot tests: the real
 // components and CSS, with frozen sample content (tests/visual/) in place of the
 // site's content. It builds to dist-visual/ and is never deployed.
+
+/** Every file under `dir`, recursively. */
+function filesIn(dir: string): string[] {
+  if (!existsSync(dir)) return [];
+  return readdirSync(dir, { withFileTypes: true }).flatMap((entry) =>
+    entry.isDirectory() ? filesIn(join(dir, entry.name)) : [join(dir, entry.name)],
+  );
+}
 
 const VIRTUAL_ID = 'virtual:site-content';
 const RESOLVED_ID = '\0' + VIRTUAL_ID;
@@ -27,6 +36,8 @@ function siteContent(dirs: { contentDir: string; dataDir: string }): Plugin {
     },
     load(id) {
       if (id !== RESOLVED_ID) return null;
+      // So `vite build --watch` rebuilds when content or data changes.
+      for (const file of watched.flatMap(filesIn)) this.addWatchFile(file);
       try {
         const spec = loadContent(dirs.contentDir, dirs.dataDir);
         return `export default ${JSON.stringify(spec)};`;
@@ -47,6 +58,8 @@ function siteContent(dirs: { contentDir: string; dataDir: string }): Plugin {
       server.watcher.on('add', reload);
       server.watcher.on('change', reload);
       server.watcher.on('unlink', reload);
+      server.watcher.on('addDir', reload);
+      server.watcher.on('unlinkDir', reload);
     },
   };
 }
