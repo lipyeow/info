@@ -79,7 +79,11 @@ shadow DOM parts or CSS variables. New elements must do the same, and should use
 
 ## Styling
 
-- `src/styles/global.css` covers page layout, the header row, tabs, `Section` clearfix,
+- `src/styles/global.css` starts with the color palette: CSS variables (`--color-*`) for
+  background, text, borders, the single ink-blue accent and error states. All stylesheets use
+  these variables, so changing a value there recolors the whole site. Text colors meet WCAG AA
+  contrast against the backgrounds they appear on.
+- `src/styles/global.css` also covers page layout, the header row, tabs, `Section` clearfix,
   Markdown and the responsive rules (`@media (max-width: 768px)`).
 - `src/styles/data-table.css` and `src/styles/chat.css` cover their elements.
 - The font (Open Sans) is loaded from Google Fonts in `index.html`.

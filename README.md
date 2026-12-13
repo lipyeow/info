@@ -97,7 +97,8 @@ For more detail, see [`wiki/architecture.md`](wiki/architecture.md).
 | Change text, headings or images | `src/app-spec.ts` |
 | Add a publication, student, course or project | `public/data/*.json` (keys are listed in [`wiki/data.md`](wiki/data.md)) |
 | Add a tab | Add an entry to the `tabs` array in `app-spec.ts`, plus a new panel component and its children |
-| Change styling | `src/styles/*.css` |
+| Change colors | The palette variables (`--color-*`) at the top of `src/styles/global.css` |
+| Change other styling | `src/styles/*.css` |
 | Change the chatbot's instructions | `_extractSiteContent()` in `src/components/chat.ts` ([`wiki/chat.md`](wiki/chat.md)) |
 | Add a new component type | Follow the steps in [`wiki/components.md`](wiki/components.md#adding-a-component-type) |
 
@@ -130,6 +131,8 @@ Example: add a paragraph under a heading.
   spec.
 - The chatbot stores the visitor's API key in `sessionStorage` only. Never hard-code keys or
   endpoints that need a key.
+- Use the `--color-*` variables from `src/styles/global.css` for every color. Don't hard-code
+  hex values in CSS.
 - New elements follow the existing Lit pattern (`@customElement`, `@property`, light DOM). The
   decorators rely on `experimentalDecorators` and `useDefineForClassFields: false` in
   `tsconfig.json`.

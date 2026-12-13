@@ -15,7 +15,7 @@
 
 .data-table-title {
   font-size: 0.95rem;
-  color: #404040;
+  color: var(--color-text-muted);
 }
 
 .data-table-toolbar-right {
@@ -26,8 +26,10 @@
 
 .data-table-search {
   padding: 6px 10px;
-  border: 1px solid #ccc;
+  border: 1px solid var(--color-border-strong);
   border-radius: 4px;
+  background: var(--color-surface);
+  color: var(--color-text);
   font-size: 0.85rem;
   font-family: inherit;
   min-width: 200px;
@@ -35,28 +37,29 @@
 
 .data-table-search:focus {
   outline: none;
-  border-color: #DC7633;
+  border-color: var(--color-accent);
 }
 
 .data-table-export {
   padding: 6px 12px;
-  border: 1px solid #ccc;
+  border: 1px solid var(--color-border-strong);
   border-radius: 4px;
-  background: #fff;
+  background: var(--color-surface);
   cursor: pointer;
   font-size: 0.85rem;
   font-family: inherit;
-  color: #404040;
+  color: var(--color-text);
   transition: background-color 0.2s;
 }
 
 .data-table-export:hover {
-  background: #f5f5f5;
+  background: var(--color-surface-muted);
 }
 
 .data-table-scroll {
   overflow: auto;
-  border: 1px solid #e0e0e0;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
   border-radius: 4px;
 }
 
@@ -74,18 +77,18 @@
 }
 
 .data-table-table th {
-  background-color: #FDEBD0;
+  background-color: var(--color-surface-muted);
   padding: 10px 8px;
   text-align: left;
   font-weight: 600;
-  border-bottom: 2px solid #e0e0e0;
+  border-bottom: 1px solid var(--color-border-strong);
   cursor: pointer;
   white-space: nowrap;
   user-select: none;
 }
 
 .data-table-table th:hover {
-  background-color: #fbe0c0;
+  background-color: var(--color-surface-hover);
 }
 
 .data-table-table th .sort-indicator {
@@ -96,12 +99,12 @@
 
 .data-table-table td {
   padding: 10px 8px;
-  border-bottom: 1px solid #eee;
+  border-bottom: 1px solid var(--color-border);
   vertical-align: top;
 }
 
 .data-table-table tr:hover td {
-  background-color: #fafafa;
+  background-color: var(--color-row-hover);
 }
 
 /* Dense padding */
@@ -122,21 +125,21 @@
 
 /* Group header row */
 .data-table-table .group-header td {
-  background-color: #f5f5f5;
+  background-color: var(--color-surface-muted);
   font-weight: 600;
   cursor: pointer;
   padding: 6px 8px;
 }
 
 .data-table-table .group-header td:hover {
-  background-color: #eee;
+  background-color: var(--color-surface-hover);
 }
 
 /* Footer */
 .data-table-footer {
   padding: 6px 0;
   font-size: 0.8rem;
-  color: #888;
+  color: var(--color-text-subtle);
   text-align: right;
 }
 
