@@ -56,6 +56,37 @@ describe('validateSpec', () => {
     expect(validateSpec(s)).toEqual(['"shared" has more than one parent ("x" and "y")']);
   });
 
+  it('reports a floated image outside a Section', () => {
+    const img = (id: string): A2UIComponent => ({ id, component: 'Image', src: 'x.jpg', alt: 'x', float: 'left' });
+    const s = spec(
+      { id: 'root', component: 'Column', children: ['bad', 'sec'] },
+      img('bad'),
+      { id: 'sec', component: 'Section', children: ['good'] },
+      img('good')
+    );
+    expect(validateSpec(s)).toEqual([
+      'Floated image "bad" is in a Column; put it in a Section, or floats won\'t work',
+    ]);
+  });
+
+  it('reports a table grouped by more than one column', () => {
+    const s = spec(
+      { id: 'root', component: 'Column', children: ['t'] },
+      {
+        id: 't',
+        component: 'DataTable',
+        dataUrl: '/x.json',
+        label: '',
+        options: { grouping: true },
+        colspecs: [
+          { title: 'A', field: 'a', defaultGroupOrder: 0 },
+          { title: 'B', field: 'b', defaultGroupOrder: 1 },
+        ],
+      }
+    );
+    expect(validateSpec(s)).toEqual(['"t" groups by 2 columns; only one grouping column is supported']);
+  });
+
   it('reports cycles', () => {
     const s = spec(
       { id: 'root', component: 'Column', children: ['loop'] },

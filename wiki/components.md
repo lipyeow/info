@@ -44,7 +44,7 @@ Every component has `id: string` (unique) and `component: '<Type>'`.
 | `field` | Key in each JSON row |
 | `cellStyle?` | Inline CSS on the column's cells. Keys may be camelCase (`minWidth`) or CSS names (`'min-width'`) |
 | `defaultSort?: 'asc'｜'desc'` | Starting sort. If several columns set it, only the first is used |
-| `defaultGroupOrder?: number` | Starting group-by order. Applies only when `options.grouping` is set |
+| `defaultGroupOrder?: number` | Marks the column to group by. Applies only when `options.grouping` is set; only one column may set it |
 | `link?: { prefix?, text? }` | Renders the cell as a link to `prefix + value`. If `text` is empty, the link text is the value |
 
 ### `TableOptions`
@@ -53,7 +53,7 @@ Every component has `id: string` (unique) and `component: '<Type>'`.
 |---|---|
 | `search` | Implemented: a case-insensitive substring search across all columns |
 | `exportButton` | Implemented: "Export CSV" downloads `export.csv` with every row in file order. It ignores the current search and sort |
-| `grouping` | Implemented: groups by the `defaultGroupOrder` columns, which move to the front of the table. Groups start expanded and stay expanded while searching. Clicking a group header collapses it. The grouping can't be changed in the page |
+| `grouping` | Implemented, for **one** column: the column with `defaultGroupOrder` (the spec checks reject more than one). It moves to the front of the table. Groups start expanded; clicking a group header collapses or expands it, and that choice is kept while searching. When sorted, groups are ordered by their largest value in the sort column (e.g. most recent year). The grouping can't be changed in the page |
 | `maxBodyHeight` | Implemented: scrolls the table body |
 | `padding: 'dense'｜'normal'` | Implemented |
 | `paging`, `filtering`, `headerStyle`, `tableLayout` | Accepted for compatibility but **not implemented** |
@@ -72,5 +72,5 @@ Every component has `id: string` (unique) and `component: '<Type>'`.
 5. **Chatbot (optional):** if the new type holds text that the chatbot should know about, handle
    it in `_extractSiteContent()` in `src/components/chat.ts`.
 6. **Docs:** update this page.
-7. **Verify:** run `npm run build`, then use the component in `app-spec.ts` and check it with
-   `npm run dev`.
+7. **Verify:** add tests (see [testing.md](testing.md#adding-a-test)), run `npm test` and
+   `npm run test:e2e`, then check it by eye with `npm run dev`.

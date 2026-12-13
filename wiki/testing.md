@@ -23,8 +23,12 @@ Tests don't copy content into themselves. `tests/spec-helpers.ts` reads expected
 | `displayedColumns` | Column order, with grouped columns first |
 | `searchTermFor`, `searchMatches` | A search term and its expected match count |
 
-So adding rows, rewording text, renaming headings, adding sections or swapping photos needs
-**no test changes**. A test fails only when the page stops showing what the spec says.
+So routine content edits need **no test changes** to the functional tests: adding or removing
+rows, rewording text, renaming most headings, adding sections. A test fails only when the page
+stops showing what the spec says. Two exceptions:
+
+- the **content contract** (below) fails when you rename a tab, the name, or a table's heading;
+- the **screenshots** fail after any visible change, including a new photo.
 
 The trade-off: a derived test can't notice content removed *by accident*, because the spec is
 both the source and the expectation. That is the job of
@@ -49,9 +53,9 @@ Configured in the `test` section of `vite.config.ts`. They run in a simulated br
 
 | File | What it checks |
 |---|---|
-| `spec.test.ts` | The real `appSpec` and `public/data`: `validateSpec()` finds no problems, alt text on images, each `DataTable.dataUrl` names a file in `public/data`, every column field appears in the data, and every data file is a non-empty array of flat objects |
-| `validate.test.ts` | The checker in `src/a2ui/validate.ts`, using small hand-made specs: missing root, duplicate ids, missing children (including tab panels), unreachable components, two parents, cycles |
-| `renderer.test.ts` | `A2UIRenderer` output for each component type, the inline error cases, tab switching, and `toStyleString()` |
+| `spec.test.ts` | The real `appSpec` and `public/data`: `validateSpec()` finds no problems, every image has alt text or a caption, each `DataTable.dataUrl` names a file in `public/data`, every column field appears in the data, and every data file is a non-empty array of flat objects |
+| `validate.test.ts` | The checker in `src/a2ui/validate.ts`, using small hand-made specs: missing root, duplicate ids, missing children (including tab panels), unreachable components, two parents, cycles, a floated image outside a Section, a table grouped by two columns |
+| `renderer.test.ts` | `A2UIRenderer` output for Markdown, Heading, Row, Column, Section, Image and Tabs; the inline error cases; tab switching; and `toStyleString()`. RichContent, DataTable and Chat are covered by the browser tests |
 
 `src/a2ui/validate.ts` sits in `src/` rather than `tests/`, so `tsc` type-checks it with the app
 and the site could use it later. It exports:
@@ -64,10 +68,13 @@ and the site could use it later. It exports:
 
 Configured in `playwright.config.ts`:
 
-- **Server:** Playwright runs `npm run build && vite preview --port 4174`. If a server is already
-  running on that port, it reuses it, except in CI.
+- **Server:** Playwright always runs `npm run build && vite preview --port 4174 --strictPort`, so
+  the tests check the current code. If port 4174 is busy, the run fails rather than testing
+  whatever is running there.
 - **Browser:** the installed **Google Chrome** (`channel: 'chrome'`). Playwright's bundled
-  Chromium doesn't support older macOS versions such as macOS 13. Chrome must be installed.
+  Chromium doesn't support older macOS versions such as macOS 13. Chrome must be installed; on
+  Linux (e.g. CI), install it with `npx playwright install chrome`.
+- **Timeouts:** each action (click, fill) fails after 5 seconds, so a missing element fails fast.
 - **Projects:**
   - `desktop` (1280×900) runs `site.spec.ts`, `content-contract.spec.ts` and `visual.spec.ts`.
   - `phone` (Pixel 7) runs `phone.spec.ts` and `visual.spec.ts`.
@@ -85,7 +92,9 @@ fixture does four things:
    | `https://lipyeow.github.io/info/img/*` | `public/img/` |
    | `https://lipyeow.github.io/home/**` (Martial Artist photos, from another repo) | a stand-in photo |
 
-   So the tests check this repo's data, not the deployed data, and never need the network.
+   So the tests check this repo's data, not the deployed data. Any *other* request that leaves
+   the local server is blocked and fails the test, so the tests can't quietly start depending
+   on the network. Route new external resources here.
 2. **Stubs Google Fonts.** Text renders in the system fallback font, so screenshots don't
    depend on a web font loading.
 3. **Fails the test on any console error or uncaught exception.** A test that triggers an
@@ -100,13 +109,15 @@ fixture does four things:
   - **Tabs:** every tab opens and shows its headings, Markdown blocks, tables and images, and
     the images load.
   - **Tables:** each table gets the checks that match its options:
-    - every row appears exactly once
+    - every row appears exactly once, with its values (compared with the data file)
     - column titles and order, and the footer count
-    - the default sort, and reversing it with a header click
-    - search
-    - grouping and collapsing
+    - the default sort and reversing it; for grouped tables, rows within each group and groups
+      by their largest value
+    - search with matches, and with no matches
+    - grouping, collapsing and expanding, and that a group collapsed during a search stays the
+      only collapsed one after the search is cleared
     - every link column's URLs
-    - CSV export
+    - CSV export: every row in file order, every value, quoting
   - **Chatbot:** against a fake OpenAI-style endpoint (`page.route`, including the CORS
     preflight). It checks:
     - the request: key, model and `stream`
@@ -127,6 +138,9 @@ fixture does four things:
   baselines in the repo were made on macOS (`darwin`). On Linux, for example in CI, run
   `npm run test:e2e:update` once to create Linux baselines.
 - A test fails if more than 1% of pixels differ (`maxDiffPixelRatio: 0.01`).
+- Google Chrome updates itself, and a new version can render text slightly differently. If
+  every screenshot fails at once after a Chrome update, with no site change, check the diffs and
+  update the baselines.
 - On failure, `test-results/` holds the expected image, the actual image and a diff. It also
   holds a trace, which you can open with `npx playwright show-trace <path>`.
 
@@ -143,6 +157,8 @@ fixture does four things:
 
 ## Known gaps
 
+- The sort-order check compares values only for number columns; for text columns it checks the
+  sort indicator.
 - Screenshot tests fail on any visible content change, so content edits need
   `npm run test:e2e:update` and a review of the new baselines.
 - Screenshots use the system font, not Open Sans. A broken web-font link wouldn't be caught.

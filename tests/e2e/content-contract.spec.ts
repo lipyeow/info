@@ -41,8 +41,9 @@ for (const { tab, heading } of TABLES) {
     const panel = await openTab(page, tab);
     const h = panel.locator('h2', { hasText: heading });
     await expect(h).toBeVisible();
-    // The first table after the heading in the page.
-    const table = panel.locator('h2', { hasText: heading }).locator('xpath=following::data-table[1]');
+    // The table directly after the heading (not just the next table on the page).
+    const table = h.locator('xpath=following-sibling::*[1][self::data-table]');
+    await expect(table, `a table directly below "${heading}"`).toHaveCount(1);
     await expect(table.locator('tbody tr').first()).toBeVisible();
   });
 }

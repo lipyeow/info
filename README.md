@@ -75,11 +75,12 @@ work without them.
 │   │   └── chat.ts         <a2ui-chat>: the chatbot; the visitor brings their own LLM key
 │   └── styles/             global.css, data-table.css, chat.css
 ├── tests/
+│   ├── spec-helpers.ts     Reads expected values from the spec and data
 │   ├── unit/               Vitest: spec checks, renderer, helpers
 │   └── e2e/                Playwright: browser tests and screenshot baselines
 ├── playwright.config.ts
 ├── scripts/
-│   └── dump-spec.ts        Used by `npm run dump-spec` (not type-checked by the build)
+│   └── dump-spec.ts        Used by `npm run dump-spec`
 └── wiki/                   Specs and design docs (start at wiki/README.md)
 ```
 
@@ -133,8 +134,10 @@ Example: add a paragraph under a heading.
 - Every component must be reachable from `root`, through exactly one parent. A component that
   nothing refers to is not shown on the page, but the chatbot still reads its text (and fetches
   its data, for a `DataTable`).
-- A floated `Image` must be inside a `Section`, not a `Column`, because flexbox ignores floats.
+- A floated `Image` must be inside a `Section`, not a `Column` or `Row`, because flexbox ignores
+  floats.
 - `DataTable.colspecs[].field` must match the keys in its JSON file.
+- A `DataTable` can group by one column only (one `defaultGroupOrder`).
 
 **Things to know**:
 - Tables load their data from the **live site**, so local edits to `public/data/` don't show
@@ -167,16 +170,17 @@ Example: add a paragraph under a heading.
 
 | Layer | Tool | Where | What it covers |
 |---|---|---|---|
-| Spec checks | Vitest | `tests/unit/spec.test.ts` | The real spec: unique ids, valid references, every component reachable, table columns match their JSON keys, images have alt text or captions, data files are well-formed |
-| Unit tests | Vitest + happy-dom | `tests/unit/*.test.ts` | The spec checker itself, the renderer (every component type, error cases, tab switching), helpers |
-| Browser tests | Playwright | `tests/e2e/site.spec.ts`, `phone.spec.ts` | Header, tabs, tables (row counts, sorting, search, grouping, links, CSV export), the chatbot against a fake endpoint, phone layout |
-| Content contract | Playwright | `tests/e2e/content-contract.spec.ts` | The few facts that must never change by accident: the name, the five tabs, the four tables, the chatbot |
+| Spec checks | Vitest | `tests/unit/spec.test.ts` | The real spec, against every rule above; images have alt text or a caption; data files are well-formed |
+| Unit tests | Vitest + happy-dom | `tests/unit/*.test.ts` | The spec checker itself; the renderer (Markdown, Heading, Row/Column/Section, Image, Tabs, error cases, tab switching); `toStyleString` |
+| Browser tests | Playwright | `tests/e2e/site.spec.ts`, `phone.spec.ts` | Header, tabs, tables (every row shown once, sorting, search, grouping, links, CSV export), the chatbot against a fake endpoint, phone layout |
+| Content contract | Playwright | `tests/e2e/content-contract.spec.ts` | The few facts that must never change by accident: the name, photo and résumé link; the five tabs; the four tables; the chatbot |
 | Screenshots | Playwright | `tests/e2e/visual.spec.ts` | Every tab, desktop and phone, compared with baselines in `tests/e2e/__screenshots__/` |
 
 The tests read their expected values from `src/app-spec.ts` and `public/data`, so content
-edits (new rows, reworded text, renamed headings) need no test changes. The exceptions are the
-content contract, which you update when you change the site's structure on purpose, and the
-screenshots, which you update after any visible change.
+edits (new rows, reworded text, most renamed headings) need no test changes. The exceptions are
+the content contract, which you update when you change the site's structure on purpose (including
+renaming a tab, the name, or a table's heading), and the screenshots, which you update after any
+visible change.
 
 The browser tests never use the network. Requests to the live site are answered from local
 files, so tables read `public/data/`. Google Fonts is stubbed, so screenshots use the system

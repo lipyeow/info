@@ -22,6 +22,27 @@ import {
 import { expect, openSite, openTab, test } from './fixtures.js';
 
 const records = (n: number) => `${n} record${n === 1 ? '' : 's'}`;
+
+/** Parse CSV text (RFC 4180: quoted fields, "" for a quote) into rows of fields. */
+function parseCsv(text: string): string[][] {
+  const rows: string[][] = [[]];
+  let field = '';
+  let quoted = false;
+  for (let i = 0; i < text.length; i++) {
+    const ch = text[i];
+    const row = rows[rows.length - 1];
+    if (quoted) {
+      if (ch === '"' && text[i + 1] === '"') (field += '"'), i++;
+      else if (ch === '"') quoted = false;
+      else field += ch;
+    } else if (ch === '"') quoted = true;
+    else if (ch === ',') row.push(field), (field = '');
+    else if (ch === '\n') row.push(field), (field = ''), rows.push([]);
+    else field += ch;
+  }
+  rows[rows.length - 1].push(field);
+  return rows;
+}
 const plain = (html: string) => html.replace(/<[^>]*>/g, '').trim();
 
 test.beforeEach(async ({ page }) => {
@@ -50,7 +71,7 @@ test.describe('header', () => {
     const [photo] = ofType('header', 'Image');
     const img = page.locator('.header-row img');
     await expect(img).toHaveAttribute('src', photo.src);
-    expect(await img.evaluate((i: HTMLImageElement) => i.naturalWidth)).toBeGreaterThan(0);
+    await expect.poll(() => img.evaluate((i: HTMLImageElement) => i.naturalWidth)).toBeGreaterThan(0);
   });
 });
 
@@ -93,6 +114,26 @@ test.describe('tables', () => {
     return el;
   }
 
+  // Columns shown as plain text (not links), as [colspec, position on the page].
+  const textColumns = (t: DataTableComponent) =>
+    displayedColumns(t)
+      .map((c, i) => [c, i + 1] as const)
+      .filter(([c]) => !c.link);
+
+  // Each data row on the page, as the text of its plain-text cells, in spec column order.
+  async function shownRows(el: import('@playwright/test').Locator, t: DataTableComponent) {
+    return el.locator('tbody tr:not(.group-header)').evaluateAll(
+      (trs, cols) => trs.map((tr) => cols.map((i) => tr.children[i - 1]?.textContent?.trim() ?? '')),
+      textColumns(t).map(([, i]) => i)
+    );
+  }
+
+  // The same, expected from the data file.
+  const expectedRows = (t: DataTableComponent) =>
+    rowsOf(t).map((r) => textColumns(t).map(([c]) => String(r[c.field] ?? '').trim()));
+
+  const sortKey = (row: string[]) => JSON.stringify(row);
+
   for (const t of dataTables) {
     test.describe(t.id, () => {
       test('shows every row once, with the spec’s columns', async ({ page }) => {
@@ -102,6 +143,9 @@ test.describe('tables', () => {
         expect(shown).toEqual(displayedColumns(t).map((c) => c.title));
         await expect(el.locator('tbody tr:not(.group-header)')).toHaveCount(rows.length);
         await expect(el.locator('.data-table-footer')).toHaveText(records(rows.length));
+        // Same rows, same values: none missing, none repeated.
+        const shownValues = (await shownRows(el, t)).map(sortKey).sort();
+        expect(shownValues).toEqual(expectedRows(t).map(sortKey).sort());
       });
 
       const sortCol = t.colspecs.find((c) => c.defaultSort);
@@ -109,39 +153,66 @@ test.describe('tables', () => {
         test(`starts sorted by ${sortCol.title}, and a header click reverses it`, async ({ page }) => {
           const el = await openTable(page, t);
           const header = el.locator('thead th', { hasText: sortCol.title });
-          await expect(header.locator('.sort-indicator')).toHaveText(sortCol.defaultSort === 'desc' ? '▼' : '▲');
-
-          // Check the order directly when the values are numbers and the table isn't grouped.
-          const numeric = rowsOf(t).every((r) => typeof r[sortCol.field] === 'number');
+          const desc = sortCol.defaultSort === 'desc';
           const column = displayedColumns(t).indexOf(sortCol) + 1;
-          const values = async () =>
-            (await el.locator(`tbody tr:not(.group-header) td:nth-child(${column})`).allTextContents()).map(Number);
-          const sorted = (v: number[], desc: boolean) =>
-            [...v].sort((a, b) => (desc ? b - a : a - b));
-          if (numeric && !t.options.grouping) {
-            const v = await values();
-            expect(v).toEqual(sorted(v, sortCol.defaultSort === 'desc'));
-          }
+          expect(column).toBeGreaterThan(0);
+          const numeric = rowsOf(t).every((r) => typeof r[sortCol.field] === 'number');
 
+          // The values in table order, split into groups (one group if not grouped).
+          const groupsOfValues = () =>
+            el.locator('tbody tr').evaluateAll((trs, col) => {
+              const groups: string[][] = [];
+              for (const tr of trs) {
+                if (tr.classList.contains('group-header')) groups.push([]);
+                else {
+                  if (groups.length === 0) groups.push([]);
+                  groups[groups.length - 1].push(tr.children[col - 1]?.textContent?.trim() ?? '');
+                }
+              }
+              return groups;
+            }, column);
+
+          const checkOrder = async (descending: boolean) => {
+            const groups = await groupsOfValues();
+            expect(groups.flat()).toHaveLength(rowsOf(t).length);
+            if (!numeric) return; // only the indicator is checked for text columns
+            const inOrder = (v: number[]) =>
+              v.every((x, i) => i === 0 || (descending ? v[i - 1] >= x : v[i - 1] <= x));
+            // Rows are in order within each group…
+            for (const g of groups) expect(inOrder(g.map(Number)), `rows within a group`).toBe(true);
+            // …and groups are in order of their largest value (e.g. most recent year).
+            if (t.options.grouping) {
+              const maxes = groups.map((g) => Math.max(...g.map(Number)));
+              expect(inOrder(maxes), `groups by their largest ${sortCol.title}`).toBe(true);
+            }
+          };
+
+          await expect(header.locator('.sort-indicator')).toHaveText(desc ? '▼' : '▲');
+          await checkOrder(desc);
           await header.click();
-          await expect(header.locator('.sort-indicator')).toHaveText(sortCol.defaultSort === 'desc' ? '▲' : '▼');
-          if (numeric && !t.options.grouping) {
-            const v = await values();
-            expect(v).toEqual(sorted(v, sortCol.defaultSort !== 'desc'));
-          }
+          await expect(header.locator('.sort-indicator')).toHaveText(desc ? '▲' : '▼');
+          await checkOrder(!desc);
         });
       }
 
-      const term = t.options.search ? searchTermFor(t) : undefined;
-      if (term) {
+      if (t.options.search) {
         test('search filters rows across columns, case-insensitively', async ({ page }) => {
+          const term = searchTermFor(t);
+          expect(term, 'a word that matches some rows but not all').toBeDefined();
           const el = await openTable(page, t);
-          const expected = searchMatches(t, term);
-          await el.locator('.data-table-search').fill(term.toUpperCase());
+          const expected = searchMatches(t, term!);
+          await el.locator('.data-table-search').fill(term!.toUpperCase());
           await expect(el.locator('tbody tr:not(.group-header)')).toHaveCount(expected);
           await expect(el.locator('.data-table-footer')).toHaveText(records(expected));
           await el.locator('.data-table-search').fill('');
           await expect(el.locator('tbody tr:not(.group-header)')).toHaveCount(rowsOf(t).length);
+        });
+
+        test('search with no matches shows no rows', async ({ page }) => {
+          const el = await openTable(page, t);
+          await el.locator('.data-table-search').fill('zzqqxxnomatch');
+          await expect(el.locator('tbody tr')).toHaveCount(0);
+          await expect(el.locator('.data-table-footer')).toHaveText(records(0));
         });
       }
 
@@ -156,10 +227,30 @@ test.describe('tables', () => {
           await expect(groups).toHaveCount(new Set(rows.map((r) => r[groupCol.field])).size);
 
           const first = groups.first();
-          const size = Number((await first.textContent())!.match(/\((\d+)\)/)![1]);
+          const size = Number((await first.textContent())!.match(/\((\d+)\)\s*$/)![1]);
           await first.click();
           await expect(el.locator('tbody tr:not(.group-header)')).toHaveCount(rows.length - size);
+          await first.click();
+          await expect(el.locator('tbody tr:not(.group-header)')).toHaveCount(rows.length);
         });
+
+        if (t.options.search) {
+          test('a group collapsed during a search stays the only collapsed one', async ({ page }) => {
+            const el = await openTable(page, t);
+            const rows = rowsOf(t);
+            // Search for one group's value, collapse that group, then clear the search.
+            const value = String(rows[0][groupCol.field]);
+            await el.locator('.data-table-search').fill(value);
+            const group = el.locator('tbody tr.group-header', { hasText: value }).first();
+            const size = rows.filter((r) => String(r[groupCol.field]) === value).length;
+            await group.click();
+            await el.locator('.data-table-search').fill('');
+            await expect(el.locator('tbody tr.group-header')).toHaveCount(
+              new Set(rows.map((r) => r[groupCol.field])).size
+            );
+            await expect(el.locator('tbody tr:not(.group-header)')).toHaveCount(rows.length - size);
+          });
+        }
       }
 
       for (const linkCol of t.colspecs.filter((c) => c.link)) {
@@ -186,9 +277,10 @@ test.describe('tables', () => {
             el.locator('.data-table-export').click(),
           ]);
           expect(download.suggestedFilename()).toBe('export.csv');
-          const csv = readFileSync((await download.path())!, 'utf8').split('\n');
-          expect(csv[0]).toBe(t.colspecs.map((c) => c.title).join(','));
-          expect(csv.length).toBe(rowsOf(t).length + 1);
+          const [header, ...rows] = parseCsv(readFileSync((await download.path())!, 'utf8'));
+          expect(header).toEqual(t.colspecs.map((c) => c.title));
+          // Every row, in file order, with every value (quoted values unquoted).
+          expect(rows).toEqual(rowsOf(t).map((r) => t.colspecs.map((c) => String(r[c.field] ?? ''))));
         });
       }
     });

@@ -17,6 +17,9 @@ export default defineConfig({
     baseURL: `http://localhost:${PORT}/info/`,
     channel: 'chrome',
     trace: 'retain-on-failure',
+    // Fail fast when an element is missing (e.g. a renamed tab) instead of
+    // waiting for the whole test timeout.
+    actionTimeout: 5_000,
   },
   expect: {
     toHaveScreenshot: { maxDiffPixelRatio: 0.01, animations: 'disabled' },
@@ -39,7 +42,9 @@ export default defineConfig({
   webServer: {
     command: `npm run build && npx vite preview --port ${PORT} --strictPort`,
     url: `http://localhost:${PORT}/info/`,
-    reuseExistingServer: !process.env.CI,
+    // Always build and serve fresh, so the tests check the current code. If the
+    // port is busy, --strictPort makes the run fail instead of testing a stale build.
+    reuseExistingServer: false,
     timeout: 120_000,
   },
 });

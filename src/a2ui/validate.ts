@@ -9,6 +9,8 @@ import type { A2UIComponent, UpdateComponentsMessage } from './types.js';
  * - every id in `children` and `tabs[].child` refers to an existing component
  * - every component is reachable from 'root' (otherwise it is never shown)
  * - no component is reachable through more than one parent, and there are no cycles
+ * - a floated Image sits in a Section (flex layouts like Column and Row ignore floats)
+ * - a DataTable groups by at most one column (nested groups aren't supported)
  *
  * Data-file checks (DataTable columns vs. JSON keys) need file access, so they
  * live in `checkTableFields` below and take the rows as input.
@@ -59,6 +61,22 @@ export function validateSpec(spec: UpdateComponentsMessage): string[] {
   for (const comp of components) {
     if (comp.id !== 'root' && !parentOf.has(comp.id)) {
       problems.push(`"${comp.id}" is not reachable from "root", so it is never shown`);
+    }
+    if (comp.component === 'Image' && comp.float) {
+      const parent = byId.get(parentOf.get(comp.id) ?? '');
+      if (parent && parent.component !== 'Section') {
+        problems.push(
+          `Floated image "${comp.id}" is in a ${parent.component}; put it in a Section, or floats won't work`
+        );
+      }
+    }
+    if (comp.component === 'DataTable') {
+      const groupCols = comp.colspecs.filter((c) => c.defaultGroupOrder !== undefined);
+      if (groupCols.length > 1) {
+        problems.push(
+          `"${comp.id}" groups by ${groupCols.length} columns; only one grouping column is supported`
+        );
+      }
     }
   }
 

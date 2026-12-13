@@ -9,11 +9,9 @@ import {
   getSortedRowModel,
   getFilteredRowModel,
   getGroupedRowModel,
-  getExpandedRowModel,
   type ColumnDef,
   type SortingState,
   type GroupingState,
-  type ExpandedState,
 } from '@tanstack/lit-table';
 
 export interface ColSpec {
@@ -78,7 +76,11 @@ export class DataTable extends LitElement {
   private _grouping: GroupingState = [];
 
   @state()
-  private _expanded: ExpandedState = true;
+  // Ids of collapsed groups. Group ids (e.g. "title:Database Systems I") don't
+  // change when searching or sorting, so collapsed groups stay collapsed and all
+  // others stay expanded.
+  @state()
+  private _collapsed = new Set<string>();
 
   @state()
   private _loading = true;
@@ -113,8 +115,10 @@ export class DataTable extends LitElement {
         const groupCols = this.colspecs
           .filter((c) => c.defaultGroupOrder !== undefined)
           .sort((a, b) => (a.defaultGroupOrder ?? 0) - (b.defaultGroupOrder ?? 0));
+        // One grouping column only: group headers render their rows directly,
+        // so nested groups aren't supported. The spec checks enforce this.
         if (groupCols.length > 0) {
-          this._grouping = groupCols.map((c) => c.field);
+          this._grouping = [groupCols[0].field];
         }
       }
     } catch (err) {
@@ -131,6 +135,9 @@ export class DataTable extends LitElement {
         accessorKey: cs.field,
         header: cs.title,
         enableGrouping: this.options.grouping ?? false,
+        // A group's value in each column is its largest value. Sorting by year
+        // therefore orders groups by their most recent year (not the sum).
+        aggregationFn: 'max',
       };
 
       if (cs.link) {
@@ -165,6 +172,13 @@ export class DataTable extends LitElement {
     this._globalFilter = (e.target as HTMLInputElement).value;
   }
 
+  private _toggleGroup(id: string) {
+    const collapsed = new Set(this._collapsed);
+    if (collapsed.has(id)) collapsed.delete(id);
+    else collapsed.add(id);
+    this._collapsed = collapsed;
+  }
+
   private _exportCsv() {
     // Export the data rows directly, in file order. (Building a table here would
     // reuse the controller's grouped row model and repeat grouped rows.)
@@ -174,7 +188,7 @@ export class DataTable extends LitElement {
       fields.map((f) => {
         const val = record[f];
         const str = String(val ?? '');
-        return str.includes(',') || str.includes('"') || str.includes('\n')
+        return /[",\r\n]/.test(str)
           ? `"${str.replace(/"/g, '""')}"`
           : str;
       })
@@ -206,38 +220,30 @@ export class DataTable extends LitElement {
         sorting: this._sorting,
         globalFilter: this._globalFilter,
         grouping: this._grouping,
-        expanded: this._expanded,
       },
       onSortingChange: this._handleSortingChange,
-      onExpandedChange: (updater) => {
-        if (typeof updater === 'function') {
-          this._expanded = updater(this._expanded);
-        } else {
-          this._expanded = updater;
-        }
-      },
+      getIsRowExpanded: (row) => !this._collapsed.has(row.id),
       getCoreRowModel: getCoreRowModel(),
       getSortedRowModel: getSortedRowModel(),
       getFilteredRowModel: getFilteredRowModel(),
       globalFilterFn: 'includesString',
+      // Search every column. TanStack's default skips a column whose first
+      // row's value isn't a string or number (e.g. null).
+      getColumnCanGlobalFilter: () => true,
     };
 
     if (this.options.grouping && this._grouping.length > 0) {
       tableOptions.getGroupedRowModel = getGroupedRowModel();
-      tableOptions.getExpandedRowModel = getExpandedRowModel();
-      // Keep groups expanded when the search changes. TanStack collapses them
-      // all by default, which hid every matching row.
-      tableOptions.autoResetExpanded = false;
     }
 
     const table = this.tableController.table(tableOptions);
     // Count data rows after search but before grouping, so group headers
     // aren't counted as records.
     const rowCount = table.getPreGroupedRowModel().rows.length;
-    // When grouped, the expanded row model also lists each group's rows on
-    // their own. Group headers render their rows below, so only loop over
-    // top-level rows here, or every grouped row would appear twice.
-    const topLevelRows = table.getRowModel().rows.filter((row) => row.depth === 0);
+    // Top-level rows: data rows, or group rows when grouped. Group headers render
+    // their own rows below them (there is no expanded row model), so each data
+    // row appears once.
+    const topLevelRows = table.getRowModel().rows;
 
     return html`
       <div class="data-table-container">
@@ -302,7 +308,7 @@ export class DataTable extends LitElement {
                     const groupCol = row.groupingColumnId!;
                     const groupValue = row.getValue(groupCol);
                     return html`
-                      <tr class="group-header" @click=${row.getToggleExpandedHandler()}>
+                      <tr class="group-header" @click=${() => this._toggleGroup(row.id)}>
                         <td colspan="${columns.length}">
                           ${row.getIsExpanded() ? '\u25BC' : '\u25B6'}
                           ${String(groupValue)} (${row.subRows.length})
