@@ -1,6 +1,6 @@
 # Chatbot (Chat UI tab)
 
-The **Chat UI** tab (`tab-panel-4`, component `Chat`, element `<a2ui-chat>` in
+The **Chat UI** tab (`content/tabs/chat-ui.yaml`, panel id `tab-chat-ui`, component `Chat`, element `<a2ui-chat>` in
 `src/components/chat.ts`) holds a chatbot that answers visitors' questions about the site owner.
 
 ## Bring your own key
@@ -30,8 +30,8 @@ closes. The key is sent only to the endpoint the visitor chose.
 
 For each user message:
 
-1. `_extractSiteContent()` loops over the spec's flat component list in array order, including
-   components that are not linked into the page. It collects:
+1. `_extractSiteContent()` loops over the spec's flat component list in array order: the
+   header, then each tab's content top to bottom, as in the content files. It collects:
    - the instruction text (the first string in that method),
    - `Heading` text (as `## …`), `Markdown` content, and `RichContent` as plain text,
    - the `dataUrl` of every `DataTable`.

@@ -1,7 +1,12 @@
 # Component reference
 
-Source of truth: `src/a2ui/types.ts` for the fields and `src/a2ui/renderer.ts` for the output.
-Every component has `id: string` (unique) and `component: '<Type>'`.
+Source of truth: `src/content/schema.ts` for the fields (the types in `src/a2ui/types.ts` are
+derived from it) and `src/a2ui/renderer.ts` for the output.
+
+This page describes the flat spec the renderer receives, where every component has
+`id: string` (unique) and `component: '<Type>'`, and parents list their children by id. In the
+content files, children are written in place, most ids are generated, and `Row` and `Tabs` are
+made by the build: see [content-format.md](content-format.md).
 
 ## Layout
 
@@ -33,10 +38,10 @@ Every component has `id: string` (unique) and `component: '<Type>'`.
 
 | Type | Fields | Renders as | Notes |
 |---|---|---|---|
-| `DataTable` | `dataUrl`, `label` (raw HTML), `colspecs: ColSpec[]`, `options: TableOptions` | `<data-table>` | See below and [data.md](data.md) |
+| `DataTable` | `dataUrl`, `label` (raw HTML), `colspecs: ColSpec[]`, `options: TableOptions` | `<data-table>` | In content files, `data: <file>.json` instead of `dataUrl`. See below and [data.md](data.md) |
 | `Chat` | `model?` (default `gpt-4o-mini`), `storageKeyPrefix?` (default `a2ui-chat`) | `<a2ui-chat>` | See [chat.md](chat.md) |
 
-### `ColSpec` (`src/components/data-table.ts`)
+### `ColSpec`
 
 | Field | Effect |
 |---|---|
@@ -60,8 +65,11 @@ Every component has `id: string` (unique) and `component: '<Type>'`.
 
 ## Adding a component type
 
-1. **Type:** add `interface XComponent extends ComponentBase { component: 'X'; … }` in
-   `src/a2ui/types.ts`, and add it to the `A2UIComponent` union.
+1. **Schema and type:** add the fields to `leafSchemas` in `src/content/schema.ts` (a component
+   with children needs `containerSchemas` and handling in `src/content/load.ts`). Then add
+   `XComponent` to `src/a2ui/types.ts`, derived from the schema like the others, and add it to the
+   `A2UIComponent` union. Add the type to the component table in
+   [content-format.md](content-format.md).
 2. **Render:** add `case 'X':` to `renderComponent()` and a `renderX()` method in
    `src/a2ui/renderer.ts`.
 3. **Element (optional):** if the component has state or a lifecycle, create a Lit element in
@@ -71,6 +79,8 @@ Every component has `id: string` (unique) and `component: '<Type>'`.
    `main.ts`.
 5. **Chatbot (optional):** if the new type holds text that the chatbot should know about, handle
    it in `_extractSiteContent()` in `src/components/chat.ts`.
-6. **Docs:** update this page.
-7. **Verify:** add tests (see [testing.md](testing.md#adding-a-test)), run `npm test` and
+6. **Screenshots:** add an example to `tests/visual/content/` and update the baselines
+   ([testing.md](testing.md#screenshots-use-frozen-content)).
+7. **Docs:** update this page.
+8. **Verify:** add tests (see [testing.md](testing.md#adding-a-test)), run `npm test` and
    `npm run test:e2e`, then check it by eye with `npm run dev`.

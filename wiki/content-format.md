@@ -1,8 +1,5 @@
 # Content format
 
-**Proposed.** Nothing on this page is implemented yet. Today the content lives in
-`src/app-spec.ts`; see [components.md](components.md).
-
 This page is the contract between whoever writes the site's content and the code that renders
 it. It says where content lives, how to write it, what the checks catch, and what may change.
 
@@ -136,7 +133,7 @@ differences:
 | `Markdown` | `content` |
 | `RichContent` | `htmlContent` |
 | `Image` | `src`, and `alt` or `caption` (or both); optional `float` (`left` or `right`), `width`, `height`, `margin`, `border` |
-| `DataTable` | `id`, `data`, `label`, `colspecs`, `options` (see [components.md](components.md#colspec-srccomponentsdata-tablets)). `data` is the name of a file in `public/data/`, such as `projects.json`; it replaces `dataUrl` |
+| `DataTable` | `id`, `data`, `label`, `colspecs`, `options` (see [components.md](components.md#colspec)). `data` is the name of a file in `public/data/`, such as `projects.json`; it replaces `dataUrl` |
 | `Chat` | optional `model`, `storageKeyPrefix` |
 
 Notes for content authors:
@@ -256,7 +253,9 @@ The browser tests then check that the page shows what the content says
 
 For the coding agent that builds this.
 
-- **Loader:** `src/content/load.ts` exports `loadContent(contentDir, dataDir)`. It is plain
+- **Loader:** `src/content/load.ts` exports `loadContent(contentDir, dataDir, options?)`
+  (options: `base`, default `/info/`; `root`, the folder that paths in messages are relative to,
+  default the working directory). It is plain
   Node code (no Vite), returning the flat `UpdateComponentsMessage` or throwing a `ContentError`
   that lists every problem. It parses with the `yaml` package (YAML 1.2 core schema), keeping
   each node's position (`LineCounter` and node ranges) so errors carry `file:line:col`; trims
@@ -278,22 +277,29 @@ For the coding agent that builds this.
   - The page: `src/app-spec.ts` re-exports the virtual module `virtual:site-content` as
     `appSpec`, so `src/main.ts` and `src/components/chat.ts` are unchanged.
     `src/content/virtual.d.ts` declares the module's type.
-  - Node code calls `loadContent()` directly, because Playwright and `tsx` don't run Vite
-    plugins: `tests/spec-helpers.ts`, `tests/unit/spec.test.ts`, `tests/unit/frozen-spec.test.ts`,
-    `tests/e2e/visual.spec.ts`, `scripts/dump-spec.ts`, and a new `scripts/check-content.ts`
-    (`npm run check-content`).
+  - Node code loads the content directly, because Playwright and `tsx` don't run Vite
+    plugins. `src/content/site.ts` holds the folder paths and `loadSiteContent()` /
+    `loadVisualContent()`, used by `tests/spec-helpers.ts` (and through it
+    `tests/unit/spec.test.ts`), `tests/unit/frozen-spec.test.ts`, `tests/e2e/visual.spec.ts`,
+    `scripts/dump-spec.ts` and `scripts/check-content.ts` (`npm run check-content`, which checks
+    both `content/` and `tests/visual/content/`).
 - **Vite plugin** (`vite.config.ts`): active in every mode. It serves `virtual:site-content` by
   calling `loadContent()` with `content/` and `public/data/`, or in `--mode visual` with
   `tests/visual/content/` and `tests/visual/public/data/` (replacing today's `app-spec.js`
   redirect). It adds both folders to the dev server's watcher and invalidates the module when a
   file is added, removed or changed, which reloads the page. It turns a `ContentError` into a
   build error, shown in the dev server's overlay.
-- **Tooling:** add `content/` to `.prettierignore`. Add a lint-staged entry,
-  `content/**/*.yaml` → `npm run check-content`. Dependencies: `yaml` and `zod` (dev).
+- **Tooling:** `content/` and `tests/visual/content/` are in `.prettierignore`. lint-staged runs
+  `npm run check-content` when a YAML file in either is staged. Dev dependencies: `yaml`, `zod`,
+  and `tsx` (runs the scripts).
 - **Screenshot tests:** the frozen content moves from `tests/visual/frozen-spec.ts` to
   `tests/visual/content/` in this format; `tests/visual/public/` stays.
 
-### Migration
+### Migration (done)
+
+The steps the move from `src/app-spec.ts` followed. The acceptance checks passed: the loaded
+spec matched the old one after the mapping below (for the site and the frozen content), and
+all 10 real-site screenshots were identical to the pixel.
 
 1. Build the loader, schema and plugin, with unit tests for every check above (including the
    example messages), the YAML rules, trimming, id generation and flattening order.
