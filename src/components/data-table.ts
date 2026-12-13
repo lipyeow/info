@@ -44,7 +44,7 @@ export interface TableOptions {
  * Turn a style object into an inline CSS string. Keys may be camelCase
  * (`minWidth`) or CSS names (`min-width`); camelCase is converted.
  */
-function toStyleString(style?: Record<string, string>): string {
+export function toStyleString(style?: Record<string, string>): string {
   if (!style) return '';
   return Object.entries(style)
     .map(([k, v]) => `${k.replace(/[A-Z]/g, (c) => '-' + c.toLowerCase())}:${v}`)
@@ -232,7 +232,13 @@ export class DataTable extends LitElement {
     }
 
     const table = this.tableController.table(tableOptions);
-    const rowCount = table.getRowModel().rows.length;
+    // Count data rows after search but before grouping, so group headers
+    // aren't counted as records.
+    const rowCount = table.getPreGroupedRowModel().rows.length;
+    // When grouped, the expanded row model also lists each group's rows on
+    // their own. Group headers render their rows below, so only loop over
+    // top-level rows here, or every grouped row would appear twice.
+    const topLevelRows = table.getRowModel().rows.filter((row) => row.depth === 0);
 
     return html`
       <div class="data-table-container">
@@ -289,7 +295,7 @@ export class DataTable extends LitElement {
             </thead>
             <tbody>
               ${repeat(
-                table.getRowModel().rows,
+                topLevelRows,
                 (row) => row.id,
                 (row) => {
                   if (row.getIsGrouped()) {
