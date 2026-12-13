@@ -214,7 +214,7 @@ at the **University of Hawaii at Manoa**. I left academia in 2019 and continued 
       {
         id: 'swe-intro',
         component: 'Markdown',
-        content: `*My first serious software engineering endeavor was writing a
+        content: `_My first serious software engineering endeavor was writing a
 linux kernel module for supporting the PPP protocol over MobileIP back in 1998.
 I then progressed to prototyping various research ideas during my graduate
 studies. My software engineering career really began at **IBM** developing advance
@@ -223,7 +223,7 @@ academia teaching students how to write data-intensive software applications as
 well as advising developing nations on their IT projects as a **World Bank**
 consultant. In 2019, I returned to industry (to **FireEye Inc.**) to lead
 data-intensive cybersecurity software projects.
-In 2022, I joined **Databricks Inc.** as a technical director to lead the cybersecurity GTM for the Lakehouse platform. In 2023, I joined **Splunk Inc.** as Technical Assistant to the CTO to advance Splunk's data lake strategy and in 2024 I took on the role of Senior Director to lead the Splunk AI Toolkit Engineering team. In 2025, I joined the startup **Crogl Inc.** as Distinguished Engineer and Head of AI to revolutionalize security operations.*`,
+In 2022, I joined **Databricks Inc.** as a technical director to lead the cybersecurity GTM for the Lakehouse platform. In 2023, I joined **Splunk Inc.** as Technical Assistant to the CTO to advance Splunk's data lake strategy and in 2024 I took on the role of Senior Director to lead the Splunk AI Toolkit Engineering team. In 2025, I joined the startup **Crogl Inc.** as Distinguished Engineer and Head of AI to revolutionalize security operations._`,
       },
       {
         id: 'swe-patents-heading',
