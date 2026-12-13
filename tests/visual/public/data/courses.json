@@ -1,0 +1,7 @@
+[
+  { "year": 2018, "semester": "Fall", "num": "CS 101", "title": "Sample Course One", "level": "Undergraduate", "url": "https://example.com/cs101f18" },
+  { "year": 2016, "semester": "Spring", "num": "CS 101", "title": "Sample Course One", "level": "Undergraduate", "url": "https://example.com/cs101s16" },
+  { "year": 2017, "semester": "Fall", "num": "CS 601", "title": "Sample Course Two", "level": "Graduate", "url": "https://example.com/cs601f17" },
+  { "year": 2015, "semester": "Fall", "num": "CS 601", "title": "Sample Course Two", "level": "Graduate", "url": "https://example.com/cs601f15" },
+  { "year": 2014, "semester": "Spring", "num": "CS 602", "title": "Sample Course Three", "level": "Graduate", "url": "https://example.com/cs602s14" }
+]

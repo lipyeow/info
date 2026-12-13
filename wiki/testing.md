@@ -5,7 +5,8 @@ against the production build.
 
 ```sh
 npm test               # Vitest: unit and spec tests (seconds)
-npm run test:e2e       # Playwright: builds, serves on port 4174, runs browser + screenshot tests
+npm run test:e2e       # Playwright: builds the site (port 4174) and the visual page (port 4175),
+                       # then runs the browser and screenshot tests
 npm run test:all       # type-check, lint, then both; `npm run deploy` runs this first
 ```
 
@@ -23,12 +24,10 @@ Tests don't copy content into themselves. `tests/spec-helpers.ts` reads expected
 | `displayedColumns` | Column order, with grouped columns first |
 | `searchTermFor`, `searchMatches` | A search term and its expected match count |
 
-So routine content edits need **no test changes** to the functional tests: adding or removing
-rows, rewording text, renaming most headings, adding sections. A test fails only when the page
-stops showing what the spec says. Two exceptions:
-
-- the **content contract** (below) fails when you rename a tab, the name, or a table's heading;
-- the **screenshots** fail after any visible change, including a new photo.
+So routine content edits need **no test changes**: adding or removing rows, rewording text,
+renaming most headings, adding sections, swapping photos. A test fails only when the page stops
+showing what the spec says. The one exception is the **content contract** (below), which fails
+when you rename a tab, the name, or a table's heading.
 
 The trade-off: a derived test can't notice content removed *by accident*, because the spec is
 both the source and the expectation. That is the job of
@@ -43,8 +42,8 @@ If a contract test fails, either something was removed by mistake, or the struct
 on purpose. In the second case, update the contract in the same commit and say so in the
 commit message.
 
-The screenshot tests are the exception. They compare full pages, so any visible content change
-fails them, and the baselines must then be updated (see below).
+The screenshot tests don't use the real content at all; see
+[Screenshots use frozen content](#screenshots-use-frozen-content).
 
 ## Unit and spec tests (`tests/unit/`, Vitest)
 
@@ -76,8 +75,9 @@ Configured in `playwright.config.ts`:
   Linux (e.g. CI), install it with `npx playwright install chrome`.
 - **Timeouts:** each action (click, fill) fails after 5 seconds, so a missing element fails fast.
 - **Projects:**
-  - `desktop` (1280×900) runs `site.spec.ts`, `content-contract.spec.ts` and `visual.spec.ts`.
-  - `phone` (Pixel 7) runs `phone.spec.ts` and `visual.spec.ts`.
+  - `desktop` (1280×900) runs `site.spec.ts` and `content-contract.spec.ts` on the real site.
+  - `phone` (Pixel 7) runs `phone.spec.ts` on the real site.
+  - `visual-desktop` and `visual-phone` run `visual.spec.ts` on the visual page (port 4175).
 
 ### Shared setup (`fixtures.ts`)
 
@@ -128,7 +128,26 @@ fixture does four things:
 - `content-contract.spec.ts`: the hand-written facts above.
 - `phone.spec.ts`: no sideways page scrolling on any tab; a stacked header with a 180px centered
   portrait; other images fill the width.
-- `visual.spec.ts`: a full-page screenshot of every tab on both projects.
+- `visual.spec.ts`: a full-page screenshot of every tab of the visual page, desktop and phone.
+
+### Screenshots use frozen content
+
+The screenshot tests check styling and layout (colors, spacing, fonts, the phone layout), not
+content. So they run on a test-only page with fixed sample content, not on the real site:
+
+- `tests/visual/frozen-spec.ts` is a small spec with invented placeholder text. It shows every
+  component type and style the site uses: the header, Markdown with links and lists, headings,
+  a plain table and a grouped table, floated images with and without captions, and the chatbot.
+- `tests/visual/public/` holds its data files and placeholder SVG images.
+- `vite build --mode visual` (see `vite.config.ts`) builds the real components and CSS with
+  that spec in place of `src/app-spec.ts`, and that folder in place of `public/`, into
+  `dist-visual/`. It is never deployed.
+- `tests/unit/frozen-spec.test.ts` checks that the frozen spec is valid, uses every component
+  type, matches its data, and loads nothing from the network.
+
+So editing the real site's content never changes a screenshot; changing a style or a component
+does. When you add a component type or a new style, add an example to the frozen spec (the unit
+test fails until you do, for a new component type) and update the baselines.
 
 ### Screenshot baselines
 
@@ -137,7 +156,9 @@ fixture does four things:
 - The platform is in the name because fonts render differently on each operating system. The
   baselines in the repo were made on macOS (`darwin`). On Linux, for example in CI, run
   `npm run test:e2e:update` once to create Linux baselines.
-- A test fails if more than 1% of pixels differ (`maxDiffPixelRatio: 0.01`).
+- A test fails if more than 10 pixels differ (`maxDiffPixels: 10`). The frozen page renders
+  identically on every run, so the limit can be this tight: underlining one short word changes
+  about 23 pixels, and would fail.
 - Google Chrome updates itself, and a new version can render text slightly differently. If
   every screenshot fails at once after a Chrome update, with no site change, check the diffs and
   update the baselines.
@@ -153,16 +174,17 @@ fixture does four things:
 | New table option | `site.spec.ts`, under `tables`. Read the option from the spec, as the existing checks do |
 | Something that must never disappear | `content-contract.spec.ts` |
 | Layout change for phones | `phone.spec.ts` |
-| Any visual change | Run `npm run test:e2e:update`, then review the new baselines |
+| New component type or style | An example in `tests/visual/frozen-spec.ts`, then update the baselines |
+| Any style or component change | Run `npm run test:e2e:update`, then review the new baselines |
 
 ## Known gaps
 
 - The sort-order check compares values only for number columns; for text columns it checks the
   sort indicator.
-- Screenshot tests fail on any visible content change, so content edits need
-  `npm run test:e2e:update` and a review of the new baselines.
+- The screenshots only cover what the frozen spec shows. A style that only the real content
+  triggers (for example an unusually long word in a table) isn't covered.
 - Screenshots use the system font, not Open Sans. A broken web-font link wouldn't be caught.
 - The Martial Artist photos and publication PDFs come from another site and are replaced with
   a stand-in, so broken links to them aren't caught.
-- There is no CI yet. The tests run only when someone runs them, and before every
-  `npm run deploy`.
+- There is no CI. The tests run when someone runs them, in the git hooks (unit tests only), and
+  before every `npm run deploy`.
