@@ -5,8 +5,8 @@ Source for Lipyeow Lim's personal homepage, served from GitHub Pages at
 
 The page has a header (photo and short bio) and five tabs: **Computer Scientist**, **Educator**,
 **Software Engineer**, **Martial Artist** and **Chat UI**. The whole page is described in one
-typed spec, `src/app-spec.ts`. A small renderer turns that spec into
-[Lit](https://lit.dev) web components. It is a static site built with [Vite](https://vite.dev)
+typed spec (`appSpec`, in `src/app-spec.ts`). A small renderer turns the spec into
+[Lit](https://lit.dev) templates and custom elements. It is a static site built with [Vite](https://vite.dev)
 and has no backend.
 
 > **Audience:** people and coding agents. Agents should read [Quick facts](#quick-facts) and
@@ -22,7 +22,7 @@ and has no backend.
 | Page content | `src/app-spec.ts` |
 | Table data | `public/data/*.json` |
 | Verify a change | `npm run build` (runs `tsc` then `vite build`). There is no automated test suite. |
-| Deploy | `npm run deploy` publishes `dist/` to the `gh-pages` branch, which updates the live site. |
+| Deploy | `npm run deploy` updates the live site. See [Deployment](#deployment). |
 
 ## Getting started
 
@@ -38,7 +38,7 @@ npm run dev        # http://localhost:5173/info/
 | `npm run build` | Type-check with `tsc`, then build to `dist/` |
 | `npm run typecheck` | Type-check only |
 | `npm run preview` | Serve `dist/` at `http://localhost:4173/info/` |
-| `npm run dump-spec` | Print the resolved page spec as JSON |
+| `npm run dump-spec` | Print `appSpec` (the flat component list) as JSON |
 | `npm run deploy` | Build, then push `dist/` to the `gh-pages` branch |
 
 ## Project structure
@@ -56,7 +56,7 @@ npm run dev        # http://localhost:5173/info/
 │   └── favicon.ico
 ├── src/
 │   ├── main.ts             Registers components and styles, mounts <app-root>
-│   ├── app-spec.ts         The page: every component, its content and layout
+│   ├── app-spec.ts         The spec: every component, its content and layout
 │   ├── a2ui/
 │   │   ├── types.ts        Component interfaces and the A2UIComponent union
 │   │   ├── renderer.ts     Spec → Lit templates, one method per component type
@@ -64,10 +64,10 @@ npm run dev        # http://localhost:5173/info/
 │   ├── components/
 │   │   ├── data-table.ts   <data-table>: sort, search, group, CSV export
 │   │   ├── rich-content.ts <rich-content>: raw HTML
-│   │   └── chat.ts         <a2ui-chat>: chat with an LLM; the visitor brings their own key
+│   │   └── chat.ts         <a2ui-chat>: the chatbot; the visitor brings their own LLM key
 │   └── styles/             global.css, data-table.css, chat.css
 ├── scripts/
-│   └── dump-spec.ts        Used by `npm run dump-spec`
+│   └── dump-spec.ts        Used by `npm run dump-spec` (not type-checked by the build)
 └── wiki/                   Specs and design docs (start at wiki/README.md)
 ```
 
@@ -85,7 +85,8 @@ src/app-spec.ts ──► A2UIRenderer ──► Lit templates and custom elemen
 - There are 10 component types: `Column`, `Row`, `Section`, `Tabs`, `Heading`, `Markdown`,
   `RichContent`, `Image`, `DataTable` and `Chat`. Their fields are listed in
   [`wiki/components.md`](wiki/components.md).
-- All custom elements render to light DOM, so the global stylesheets apply everywhere.
+- In these docs, a *component* is an entry in the spec and an *element* is a custom HTML tag
+  such as `<data-table>`.
 
 For more detail, see [`wiki/architecture.md`](wiki/architecture.md).
 
@@ -114,24 +115,29 @@ Example: add a paragraph under a heading.
 **Spec rules**. The compiler can't check these, so check them yourself:
 - Every `id` must be unique. A duplicate silently replaces the earlier component.
 - Every `id` listed in `children` or `tabs[].child` must exist. A missing `id` does not fail the
-  build. Instead the page shows `Error: component "<id>" not found`.
-- A component that no parent refers to is never rendered.
+  build. Instead the page shows `Error: component "<id>" not found`. An unknown `component` type
+  shows `Unknown component: <type>` in the same way.
+- A component that no parent refers to is not shown on the page, but the chatbot still reads its
+  text (and fetches its data, for a `DataTable`).
 - A floated `Image` must be inside a `Section`, not a `Column`, because flexbox ignores floats.
 - `DataTable.colspecs[].field` must match the keys in its JSON file.
 
 **Things to know**:
-- `DataTable.dataUrl` values are absolute URLs to the **live site**
-  (`https://lipyeow.github.io/info/data/...`). Locally, tables and the chat read the deployed
-  JSON, not your edited `public/data/`, until you deploy.
-- `Markdown`, `RichContent`, `Heading` text and `Image` captions go into the page as raw HTML
-  (`unsafeHTML`). Only put trusted content in the spec.
-- The chat stores the visitor's API key in `sessionStorage` only. Never hard-code keys or
+- Tables load their data from the **live site**, so local edits to `public/data/` don't show
+  until you deploy. See [`wiki/data.md`](wiki/data.md).
+- These are inserted as raw HTML without sanitizing: `Markdown`, `RichContent`, `Heading` text,
+  `Image` captions, `DataTable` labels, and the chatbot's replies. Only put trusted content in the
+  spec.
+- The chatbot stores the visitor's API key in `sessionStorage` only. Never hard-code keys or
   endpoints that need a key.
+- New elements follow the existing Lit pattern (`@customElement`, `@property`, light DOM). The
+  decorators rely on `experimentalDecorators` and `useDefineForClassFields: false` in
+  `tsconfig.json`.
 
 **Workflow**:
 - After any change, run `npm run build`. It must pass with no TypeScript errors.
 - For visual changes, run `npm run preview` and check every tab you touched. Also check a
-  narrow width (under 768px), where the header stacks and images become full-width.
+  width of 768px or less, where the header stacks and images become full-width.
 - Don't run `npm run deploy` or push to `gh-pages` unless asked, because that updates the
   public site.
 - Don't commit `dist/`, `node_modules/` or generated `appspec.json`. `.gitignore` already

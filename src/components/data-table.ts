@@ -40,6 +40,17 @@ export interface TableOptions {
   tableLayout?: string;
 }
 
+/**
+ * Turn a style object into an inline CSS string. Keys may be camelCase
+ * (`minWidth`) or CSS names (`min-width`); camelCase is converted.
+ */
+function toStyleString(style?: Record<string, string>): string {
+  if (!style) return '';
+  return Object.entries(style)
+    .map(([k, v]) => `${k.replace(/[A-Z]/g, (c) => '-' + c.toLowerCase())}:${v}`)
+    .join(';');
+}
+
 @customElement('data-table')
 export class DataTable extends LitElement {
   @property({ type: String, attribute: 'data-url' })
@@ -298,9 +309,7 @@ export class DataTable extends LitElement {
                               <tr>
                                 ${subRow.getVisibleCells().map((cell) => {
                                   const meta = cell.column.columnDef.meta as { cellStyle?: Record<string, string> } | undefined;
-                                  const style = meta?.cellStyle
-                                    ? Object.entries(meta.cellStyle).map(([k, v]) => `${k}:${v}`).join(';')
-                                    : '';
+                                  const style = toStyleString(meta?.cellStyle);
                                   return html`<td style="${style}">${flexRender(cell.column.columnDef.cell, cell.getContext())}</td>`;
                                 })}
                               </tr>
@@ -313,9 +322,7 @@ export class DataTable extends LitElement {
                     <tr>
                       ${row.getVisibleCells().map((cell) => {
                         const meta = cell.column.columnDef.meta as { cellStyle?: Record<string, string> } | undefined;
-                        const style = meta?.cellStyle
-                          ? Object.entries(meta.cellStyle).map(([k, v]) => `${k}:${v}`).join(';')
-                          : '';
+                        const style = toStyleString(meta?.cellStyle);
                         return html`<td style="${style}">${flexRender(cell.column.columnDef.cell, cell.getContext())}</td>`;
                       })}
                     </tr>
