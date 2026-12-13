@@ -204,8 +204,9 @@ Notes for content authors:
   `RichContent.htmlContent`, `Image.src`, `DataTable.label`, and each column's `title` and
   `field`. Optional text may be empty, as in `link: { text: "" }`.
 - **Leaving something out of the static copy.** Wrap it in `<span data-static="omit">…</span>`
-  (in `htmlContent` or Markdown, with no other `<span>` inside) to show it on the page but leave
-  it out of the copy that the build writes into `index.html` for search engines and AI agents.
+  (in `htmlContent`, Markdown, a heading or a caption, with no other `<span>` inside) to show it
+  on the page but leave it out of what the build writes for search engines and AI agents (the
+  copy in `index.html`, and `llms-full.txt`).
   The header uses it for the email address. See [agents.md](agents.md).
 - **No invisible characters.** Non-breaking and other special spaces, zero-width characters,
   soft hyphens, line separators and the controls that change text direction are rejected,

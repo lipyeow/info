@@ -21,13 +21,13 @@ shown on the page itself.
 
 ## Leaving something out of the static copy
 
-Content wrapped in `<span data-static="omit">…</span>` (in `RichContent` or Markdown) shows on
-the page as usual but is left out of the static copy in `index.html`. The header uses it for the
-email address and the separator after it, so the address isn't in the page's HTML for crawlers
-to collect. The span can't contain another `<span>`.
+Content wrapped in `<span data-static="omit">…</span>` (in `RichContent`, Markdown, a heading or
+a caption) shows on the page as usual but is left out of the static copy in `index.html` and of
+`llms-full.txt`. The header uses it for the email address and the separator after it, so the
+address isn't in what the build writes for crawlers and AI agents. The span can't contain another
+`<span>`. (`llms.txt` holds no page content.)
 
-`llms.txt` and `llms-full.txt` don't apply it: `llms-full.txt` still includes the email address,
-written as "lipyeow at gmail dot com", as on the page.
+The address is still in the app's JavaScript, since the page shows it.
 
 ## Visitors see no difference
 
@@ -93,8 +93,8 @@ rows. It is one request, cached like the rest of the site.
   - the `<head>` tags and JSON-LD match `about`, and leave out empty fields;
   - `fillIndexHtml()` keeps `$` sequences as written;
   - `llms.txt` links every data file and profile;
-  - `llms-full.txt` has every tab, heading, Markdown block and table row, value by value, and
-    keeps a row on one line whatever its values hold;
+  - `llms-full.txt` has every tab, heading, Markdown block and table row, value by value,
+    leaves out the email address, and keeps a row on one line whatever its values hold;
   - `htmlToText()`: quoting styles, entities, images in links, brackets, scripts and styles.
 - `tests/unit/vite-plugin.test.ts` runs the plugin in a real dev server on a small content
   folder: it fills `index.html` and serves both files, and with a content mistake it still

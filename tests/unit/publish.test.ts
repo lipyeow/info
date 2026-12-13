@@ -327,7 +327,33 @@ describe('llms-full.txt', () => {
   });
 
   it('has every Markdown block as written', () => {
-    for (const c of ofType('Markdown')) expect(text).toContain(c.content);
+    for (const c of ofType('Markdown')) expect(text).toContain(c.content.replace(OMITTED, ''));
+  });
+
+  it('leaves out the email address, which the header marks data-static="omit"', () => {
+    expect(text).not.toContain('gmail');
+    expect(text).not.toContain('data-static');
+    // The text around it is still there.
+    expect(text).toContain('Dublin, CA, USA');
+  });
+
+  it('leaves out marked content in Markdown and captions too', () => {
+    const { page: p, dataDir } = fakePage([
+      {
+        id: 'm',
+        component: 'Markdown',
+        content: 'Keep <span data-static="omit">secret</span> this',
+      },
+      {
+        id: 'i',
+        component: 'Image',
+        src: '/info/a.png',
+        caption: 'A <span data-static="omit">secret</span>',
+      },
+    ]);
+    const out = renderLlmsFullTxt(p, dataDir);
+    expect(out).not.toContain('secret');
+    expect(out).toContain('Keep  this');
   });
 
   it.each(tables.map((t) => [t.id, t] as const))('has every row of %s, value by value', (_, t) => {

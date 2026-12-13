@@ -56,7 +56,9 @@ test.describe('llms.txt', () => {
       const response = await request.get(file);
       expect(response.ok()).toBe(true);
       expect(response.headers()['content-type']).toMatch(/^text\/plain/);
-      expect((await response.text()).startsWith(`# ${about.name}`)).toBe(true);
+      const text = await response.text();
+      expect(text.startsWith(`# ${about.name}`)).toBe(true);
+      expect(text).not.toContain('gmail');
     });
   }
 });

@@ -215,8 +215,12 @@ function cellLink(col: ColSpec, value: unknown): { href: string; text: string } 
   return { href: (col.link.prefix ?? '') + String(value), text: col.link.text || String(value) };
 }
 
-/** Content marked <span data-static="omit">…</span> stays on the page but not in the copy. */
+/**
+ * Content marked <span data-static="omit">…</span> stays on the page but is left out of the
+ * static copy and llms-full.txt.
+ */
 const OMIT = /<span\b[^>]*\bdata-static\s*=\s*["']omit["'][^>]*>[\s\S]*?<\/span\s*>/gi;
+const omit = (text: string) => text.replace(OMIT, '');
 
 // ── Static HTML ───────────────────────────────────────────────────────────
 
@@ -413,13 +417,13 @@ export function renderLlmsFullTxt(page: SitePage, dataDir: string): string {
       case 'Row':
         return childIdsOf(c).flatMap((id) => markdown(src.get(id)));
       case 'Heading':
-        return [`${'#'.repeat(Math.min(c.level + 1, 6))} ${htmlToText(c.text, about.url)}`];
+        return [`${'#'.repeat(Math.min(c.level + 1, 6))} ${htmlToText(omit(c.text), about.url)}`];
       case 'Markdown':
-        return [shiftMarkdown(c.content, absolute)];
+        return [shiftMarkdown(omit(c.content), absolute)];
       case 'RichContent':
-        return [htmlToText(c.htmlContent, about.url)];
+        return [htmlToText(omit(c.htmlContent), about.url)];
       case 'Image': {
-        const caption = c.caption ? htmlToText(c.caption, about.url) : '';
+        const caption = c.caption ? htmlToText(omit(c.caption), about.url) : '';
         const alt = (c.alt ?? caption).replace(/([\\[\]])/g, '\\$1');
         return [`![${alt}](<${absolute(c.src)}>)${caption ? `\n\n${caption}` : ''}`];
       }
