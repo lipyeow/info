@@ -79,25 +79,16 @@ export class A2UIRenderer {
 
   private renderRow(comp: RowComponent): TemplateResult {
     return html`
-      <div class="header-row">
-        ${comp.children.map((childId) => this.renderChildById(childId))}
-      </div>
+      <div class="header-row">${comp.children.map((childId) => this.renderChildById(childId))}</div>
     `;
   }
 
   private renderTabs(comp: TabsComponent): TemplateResult {
-    return html`
-      <a2ui-tabs-host
-        .tabSpec=${comp.tabs}
-        .renderer=${this}
-      ></a2ui-tabs-host>
-    `;
+    return html` <a2ui-tabs-host .tabSpec=${comp.tabs} .renderer=${this}></a2ui-tabs-host> `;
   }
 
   private renderRichContent(comp: RichContentComponent): TemplateResult {
-    return html`
-      <rich-content .htmlContent=${comp.htmlContent}></rich-content>
-    `;
+    return html` <rich-content .htmlContent=${comp.htmlContent}></rich-content> `;
   }
 
   private renderDataTable(comp: DataTableComponent): TemplateResult {
@@ -121,13 +112,13 @@ export class A2UIRenderer {
     if (comp.height) imgStyles.push(`height:${comp.height}`);
     return html`
       <figure class="a2ui-image" style=${styles.join(';')}>
-        <img src=${comp.src}
-             alt=${comp.alt ?? ''}
-             style=${imgStyles.join(';')}
-             border=${comp.border ?? ''} />
-        ${comp.caption
-          ? html`<figcaption>${unsafeHTML(comp.caption)}</figcaption>`
-          : nothing}
+        <img
+          src=${comp.src}
+          alt=${comp.alt ?? ''}
+          style=${imgStyles.join(';')}
+          border=${comp.border ?? ''}
+        />
+        ${comp.caption ? html`<figcaption>${unsafeHTML(comp.caption)}</figcaption>` : nothing}
       </figure>
     `;
   }

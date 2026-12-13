@@ -71,10 +71,7 @@ export class A2UIChat extends LitElement {
   }
 
   private _saveMessages() {
-    sessionStorage.setItem(
-      this._storageKey('messages'),
-      JSON.stringify(this._messages)
-    );
+    sessionStorage.setItem(this._storageKey('messages'), JSON.stringify(this._messages));
   }
 
   private _handleConnect() {
@@ -152,7 +149,7 @@ export class A2UIChat extends LitElement {
   private _extractSiteContent(): { text: string; dataUrls: string[] } {
     const parts: string[] = [];
     parts.push(
-      'You are a helpful assistant that answers questions about the person described below. Be concise: give short, direct answers that specifically address the question asked. Avoid filler, unnecessary context, or restating the question. Use bullet points for lists. If the question asks for detailed evidence, then use tables for lists of evidence. If the answer is not in the provided content, say so briefly.\n'
+      'You are a helpful assistant that answers questions about the person described below. Be concise: give short, direct answers that specifically address the question asked. Avoid filler, unnecessary context, or restating the question. Use bullet points for lists. If the question asks for detailed evidence, then use tables for lists of evidence. If the answer is not in the provided content, say so briefly.\n',
     );
 
     const dataUrls: string[] = [];
@@ -193,12 +190,12 @@ export class A2UIChat extends LitElement {
           if (!resp.ok) throw new Error(`Failed to fetch ${url}`);
           const data = await resp.json();
           return { url, data };
-        })
+        }),
       );
       for (const result of results) {
         if (result.status === 'fulfilled') {
           parts.push(
-            `\n## Data from ${result.value.url}\n\`\`\`json\n${JSON.stringify(result.value.data, null, 2)}\n\`\`\``
+            `\n## Data from ${result.value.url}\n\`\`\`json\n${JSON.stringify(result.value.data, null, 2)}\n\`\`\``,
           );
         }
       }
@@ -285,8 +282,7 @@ export class A2UIChat extends LitElement {
       if (err instanceof DOMException && err.name === 'AbortError') {
         // User cancelled — that's fine
       } else {
-        this._error =
-          err instanceof Error ? err.message : 'An unknown error occurred';
+        this._error = err instanceof Error ? err.message : 'An unknown error occurred';
       }
     } finally {
       this._streaming = false;
@@ -316,13 +312,11 @@ export class A2UIChat extends LitElement {
       <div class="chat-config">
         <h3 class="chat-config-title">Connect to an LLM</h3>
         <p class="chat-config-desc">
-          Provide your own API key for an OpenAI-compatible endpoint.
-          Your key is stored only in sessionStorage and cleared when the browser tab closes.
+          Provide your own API key for an OpenAI-compatible endpoint. Your key is stored only in
+          sessionStorage and cleared when the browser tab closes.
         </p>
 
-        ${this._error
-          ? html`<div class="chat-error">${this._error}</div>`
-          : nothing}
+        ${this._error ? html`<div class="chat-error">${this._error}</div>` : nothing}
 
         <label class="chat-label">Protocol</label>
         <select class="chat-config-input" disabled>
@@ -356,9 +350,7 @@ export class A2UIChat extends LitElement {
           .value=${this._apiKey}
         />
 
-        <button class="chat-connect-btn" @click=${this._handleConnect}>
-          Connect
-        </button>
+        <button class="chat-connect-btn" @click=${this._handleConnect}>Connect</button>
       </div>
     `;
   }
@@ -367,44 +359,38 @@ export class A2UIChat extends LitElement {
     return html`
       <div class="chat-interface">
         <div class="chat-header">
-          <span class="chat-header-status">
-            Connected to <strong>${this._endpoint}</strong>
-          </span>
+          <span class="chat-header-status"> Connected to <strong>${this._endpoint}</strong> </span>
           <div class="chat-header-actions">
-            <button class="chat-action-btn" @click=${this._handleClear}>
-              Clear
-            </button>
-            <button class="chat-action-btn" @click=${this._handleDisconnect}>
-              Disconnect
-            </button>
+            <button class="chat-action-btn" @click=${this._handleClear}>Clear</button>
+            <button class="chat-action-btn" @click=${this._handleDisconnect}>Disconnect</button>
           </div>
         </div>
 
-        ${this._error
-          ? html`<div class="chat-error">${this._error}</div>`
-          : nothing}
+        ${this._error ? html`<div class="chat-error">${this._error}</div>` : nothing}
 
         <div class="chat-messages">
-          ${this._messages.length === 0
-            ? html`<div class="chat-empty">Ask me anything about Lipyeow</div>`
-            : this._messages.map(
-                (msg) => html`
-                  <div class="chat-message chat-message-${msg.role}">
-                    <div class="chat-message-label">
-                      ${msg.role === 'user' ? 'You' : 'Assistant'}
+          ${
+            this._messages.length === 0
+              ? html`<div class="chat-empty">Ask me anything about Lipyeow</div>`
+              : this._messages.map(
+                  (msg) => html`
+                    <div class="chat-message chat-message-${msg.role}">
+                      <div class="chat-message-label">
+                        ${msg.role === 'user' ? 'You' : 'Assistant'}
+                      </div>
+                      <div class="chat-message-content">
+                        ${
+                          msg.role === 'assistant'
+                            ? html`<div class="chat-markdown">
+                                ${unsafeHTML(marked.parse(msg.content || '...') as string)}
+                              </div>`
+                            : msg.content
+                        }
+                      </div>
                     </div>
-                    <div class="chat-message-content">
-                      ${msg.role === 'assistant'
-                        ? html`<div class="chat-markdown">
-                            ${unsafeHTML(
-                              marked.parse(msg.content || '...') as string
-                            )}
-                          </div>`
-                        : msg.content}
-                    </div>
-                  </div>
-                `
-              )}
+                  `,
+                )
+          }
         </div>
 
         <div class="chat-input-row">
@@ -412,22 +398,18 @@ export class A2UIChat extends LitElement {
             class="chat-textarea"
             placeholder="Type a message..."
             rows="2"
-            @input=${(e: Event) =>
-              (this._input = (e.target as HTMLTextAreaElement).value)}
+            @input=${(e: Event) => (this._input = (e.target as HTMLTextAreaElement).value)}
             @keydown=${this._handleKeydown}
             .value=${this._input}
             ?disabled=${this._streaming}
           ></textarea>
-          ${this._streaming
-            ? html`<button
-                class="chat-send-btn chat-stop-btn"
-                @click=${this._handleStop}
-              >
-                Stop
-              </button>`
-            : html`<button class="chat-send-btn" @click=${this._handleSend}>
-                Send
-              </button>`}
+          ${
+            this._streaming
+              ? html`<button class="chat-send-btn chat-stop-btn" @click=${this._handleStop}>
+                  Stop
+                </button>`
+              : html`<button class="chat-send-btn" @click=${this._handleSend}>Send</button>`
+          }
         </div>
       </div>
     `;

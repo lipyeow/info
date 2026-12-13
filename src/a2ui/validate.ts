@@ -48,7 +48,7 @@ export function validateSpec(spec: UpdateComponentsMessage): string[] {
       const existingParent = parentOf.get(childId);
       if (existingParent !== undefined) {
         problems.push(
-          `"${childId}" has more than one parent ("${existingParent}" and "${comp.id}")`
+          `"${childId}" has more than one parent ("${existingParent}" and "${comp.id}")`,
         );
         continue;
       }
@@ -66,7 +66,7 @@ export function validateSpec(spec: UpdateComponentsMessage): string[] {
       const parent = byId.get(parentOf.get(comp.id) ?? '');
       if (parent && parent.component !== 'Section') {
         problems.push(
-          `Floated image "${comp.id}" is in a ${parent.component}; put it in a Section, or floats won't work`
+          `Floated image "${comp.id}" is in a ${parent.component}; put it in a Section, or floats won't work`,
         );
       }
     }
@@ -74,7 +74,7 @@ export function validateSpec(spec: UpdateComponentsMessage): string[] {
       const groupCols = comp.colspecs.filter((c) => c.defaultGroupOrder !== undefined);
       if (groupCols.length > 1) {
         problems.push(
-          `"${comp.id}" groups by ${groupCols.length} columns; only one grouping column is supported`
+          `"${comp.id}" groups by ${groupCols.length} columns; only one grouping column is supported`,
         );
       }
     }
@@ -104,7 +104,7 @@ export function childIdsOf(comp: A2UIComponent): string[] {
 export function checkTableFields(
   tableId: string,
   fields: string[],
-  rows: Record<string, unknown>[]
+  rows: Record<string, unknown>[],
 ): string[] {
   if (!Array.isArray(rows) || rows.length === 0) {
     return [`"${tableId}": data has no rows`];

@@ -32,9 +32,12 @@ export function subtree(id: string): A2UIComponent[] {
 /** Components of one type below `id`. */
 export function ofType<K extends A2UIComponent['component']>(
   id: string,
-  type: K
+  type: K,
 ): Extract<A2UIComponent, { component: K }>[] {
-  return subtree(id).filter((c) => c.component === type) as Extract<A2UIComponent, { component: K }>[];
+  return subtree(id).filter((c) => c.component === type) as Extract<
+    A2UIComponent,
+    { component: K }
+  >[];
 }
 
 export const tabsComponent = components.find((c) => c.component === 'Tabs') as TabsComponent;
@@ -50,10 +53,12 @@ export function tabOf(id: string): string {
 }
 
 export const dataTables = components.filter(
-  (c): c is DataTableComponent => c.component === 'DataTable'
+  (c): c is DataTableComponent => c.component === 'DataTable',
 );
 export const headings = components.filter((c): c is HeadingComponent => c.component === 'Heading');
-export const markdowns = components.filter((c): c is MarkdownComponent => c.component === 'Markdown');
+export const markdowns = components.filter(
+  (c): c is MarkdownComponent => c.component === 'Markdown',
+);
 export const images = components.filter((c): c is ImageComponent => c.component === 'Image');
 
 const DATA_DIR = join(import.meta.dirname, '../public/data');
@@ -80,7 +85,11 @@ export function displayedColumns(t: DataTableComponent) {
 export function searchMatches(t: DataTableComponent, term: string): number {
   const needle = term.toLowerCase();
   return rowsOf(t).filter((r) =>
-    t.colspecs.some((c) => String(r[c.field] ?? '').toLowerCase().includes(needle))
+    t.colspecs.some((c) =>
+      String(r[c.field] ?? '')
+        .toLowerCase()
+        .includes(needle),
+    ),
   ).length;
 }
 
@@ -93,8 +102,8 @@ export function searchTermFor(t: DataTableComponent): string | undefined {
   const total = rowsOf(t).length;
   const words = new Set(
     rowsOf(t).flatMap((r) =>
-      t.colspecs.flatMap((c) => String(r[c.field] ?? '').match(/[A-Za-z]{5,}/g) ?? [])
-    )
+      t.colspecs.flatMap((c) => String(r[c.field] ?? '').match(/[A-Za-z]{5,}/g) ?? []),
+    ),
   );
   return [...words]
     .map((w) => ({ w, n: searchMatches(t, w) }))
