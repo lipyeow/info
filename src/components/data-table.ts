@@ -166,17 +166,13 @@ export class DataTable extends LitElement {
   }
 
   private _exportCsv() {
-    const table = this.tableController.table({
-      columns: this._buildColumns(),
-      data: this._data,
-      getCoreRowModel: getCoreRowModel(),
-    });
-
+    // Export the data rows directly, in file order. (Building a table here would
+    // reuse the controller's grouped row model and repeat grouped rows.)
     const headers = this.colspecs.map((c) => c.title);
     const fields = this.colspecs.map((c) => c.field);
-    const rows = table.getRowModel().rows.map((row) =>
+    const rows = this._data.map((record) =>
       fields.map((f) => {
-        const val = row.original[f];
+        const val = record[f];
         const str = String(val ?? '');
         return str.includes(',') || str.includes('"') || str.includes('\n')
           ? `"${str.replace(/"/g, '""')}"`
@@ -229,6 +225,9 @@ export class DataTable extends LitElement {
     if (this.options.grouping && this._grouping.length > 0) {
       tableOptions.getGroupedRowModel = getGroupedRowModel();
       tableOptions.getExpandedRowModel = getExpandedRowModel();
+      // Keep groups expanded when the search changes. TanStack collapses them
+      // all by default, which hid every matching row.
+      tableOptions.autoResetExpanded = false;
     }
 
     const table = this.tableController.table(tableOptions);

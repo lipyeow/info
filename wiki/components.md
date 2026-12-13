@@ -53,7 +53,7 @@ Every component has `id: string` (unique) and `component: '<Type>'`.
 |---|---|
 | `search` | Implemented: a case-insensitive substring search across all columns |
 | `exportButton` | Implemented: "Export CSV" downloads `export.csv` with every row in file order. It ignores the current search and sort |
-| `grouping` | Implemented: groups by the `defaultGroupOrder` columns, which move to the front of the table. Groups start expanded, and clicking a group header collapses it. The grouping can't be changed in the page |
+| `grouping` | Implemented: groups by the `defaultGroupOrder` columns, which move to the front of the table. Groups start expanded and stay expanded while searching. Clicking a group header collapses it. The grouping can't be changed in the page |
 | `maxBodyHeight` | Implemented: scrolls the table body |
 | `padding: 'dense'｜'normal'` | Implemented |
 | `paging`, `filtering`, `headerStyle`, `tableLayout` | Accepted for compatibility but **not implemented** |
