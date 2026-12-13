@@ -18,7 +18,7 @@ and has no backend.
 | | |
 |---|---|
 | Stack | TypeScript, Lit 3, Vite 6, `@tanstack/lit-table`, `marked` |
-| Node | Version pinned in `.nvmrc` (run `nvm use`). Old Node versions such as 14 fail to build. |
+| Node | 26 (LTS), pinned in `.nvmrc` and required by `engines` in `package.json`. Run `nvm use` (or `nvm install` the first time). |
 | Page content | `src/app-spec.ts` |
 | Table data | `public/data/*.json` |
 | Verify a change | `npm run build` (runs `tsc` then `vite build`). There is no automated test suite. |
@@ -27,10 +27,14 @@ and has no backend.
 ## Getting started
 
 ```sh
-nvm use            # pick up the Node version in .nvmrc
+nvm use            # pick up the Node version in .nvmrc (nvm install, the first time)
 npm install
 npm run dev        # http://localhost:5173/info/
 ```
+
+npm 11 (bundled with Node 26) skips install scripts until you approve them, and warns about
+`esbuild` and `fsevents`. You don't need to approve them: the build, preview and dev server all
+work without them.
 
 | Script | What it does |
 |---|---|
@@ -49,7 +53,7 @@ npm run dev        # http://localhost:5173/info/
 ├── vite.config.ts          base: '/info/' (the GitHub Pages sub-path)
 ├── tsconfig.json
 ├── package.json
-├── .nvmrc                  Node version
+├── .nvmrc                  Node version (26)
 ├── public/                 Copied unchanged into dist/
 │   ├── data/*.json         Rows for the DataTable components
 │   ├── img/                Images
