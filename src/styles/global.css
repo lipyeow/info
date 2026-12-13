@@ -1,3 +1,35 @@
+/* ── Color palette ────────────────────────────────────
+   "Olive on parchment": warm cream background, warm near-black text,
+   a deep olive-green accent, a muted gold highlight for decoration,
+   and hairline sand-colored borders.
+   Use these variables instead of hard-coded colors. */
+:root {
+  --color-bg: #F5F0E6;            /* page background (parchment) */
+  --color-surface: #FFFCF6;       /* tables, cards, inputs (ivory) */
+  --color-surface-muted: #EEE7DA; /* assistant bubbles, group rows */
+  --color-surface-hover: #E6DDCC;
+  --color-row-hover: #F8F3EA;
+  --color-code-bg: #EAE2D3;
+
+  --color-text: #2B2521;          /* body text */
+  --color-text-muted: #6A5F55;    /* captions, labels, inactive tabs */
+  --color-text-subtle: #766C62;   /* placeholders, footnotes */
+
+  --color-border: #E3D9C8;
+  --color-border-strong: #CDBFA9; /* inputs, table header rule */
+
+  --color-accent: #4A5D3A;        /* links, headings, active tab, buttons */
+  --color-accent-hover: #394A2C;
+  --color-accent-soft: #E6E8D9;   /* tab bar, table headers, user chat bubbles */
+  --color-accent-soft-hover: #DADDC8;
+  --color-highlight: #C29240;     /* muted gold: decorative rules only, never text */
+  --color-on-accent: #FFFFFF;
+
+  --color-danger: #A3342E;
+  --color-danger-hover: #82291F;
+  --color-danger-bg: #FBEDEB;
+}
+
 *, *::before, *::after {
   box-sizing: border-box;
 }
@@ -6,13 +38,13 @@ body {
   margin: 0;
   padding: 0;
   font-family: 'Open Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
-  color: #404040;
-  background: #fff;
+  color: var(--color-text);
+  background: var(--color-bg);
   line-height: 1.5;
 }
 
 a {
-  color: #1976d2;
+  color: var(--color-accent);
   text-decoration: none;
 }
 
@@ -61,6 +93,43 @@ a:hover {
   clear: both;
 }
 
+/* Header portrait: soften the photo's white studio background */
+.header-row .a2ui-image img {
+  display: block;
+  border: 1px solid var(--color-border-strong);
+  border-radius: 8px;
+}
+
+/* Headings: name in the header, and section headings in the tabs */
+.header-row h1 {
+  color: var(--color-accent);
+}
+
+.tab-panel h2 {
+  color: var(--color-accent);
+  /* Sit beside floated images, so the rule below isn't hidden behind them */
+  display: flow-root;
+}
+
+.tab-panel h2::after {
+  content: '';
+  display: block;
+  width: 48px;
+  height: 3px;
+  margin-top: 6px;
+  border-radius: 2px;
+  background-color: var(--color-highlight);
+}
+
+/* Headings inside chatbot replies keep the plain style */
+.tab-panel .chat-markdown h2 {
+  color: inherit;
+}
+
+.tab-panel .chat-markdown h2::after {
+  content: none;
+}
+
 /* A2UI Image */
 .a2ui-image {
   margin: 0;
@@ -68,15 +137,15 @@ a:hover {
 
 .a2ui-image figcaption {
   font-size: 0.85rem;
-  color: #666;
+  color: var(--color-text-muted);
   margin-top: 4px;
 }
 
 /* Tabs */
 .tab-bar {
   display: flex;
-  background-color: #FCF3CF;
-  border-bottom: 2px solid #e0e0e0;
+  background-color: var(--color-accent-soft);
+  border-radius: 6px;
   overflow-x: auto;
   position: sticky;
   top: 0;
@@ -90,29 +159,31 @@ a:hover {
   background: transparent;
   font-family: inherit;
   font-size: 0.95rem;
-  color: #404040;
+  color: var(--color-text-muted);
   cursor: pointer;
   white-space: nowrap;
   position: relative;
-  transition: background-color 0.2s;
+  transition: color 0.2s;
 }
 
 .tab-bar button:hover {
-  background-color: rgba(220, 118, 51, 0.1);
+  color: var(--color-accent);
 }
 
 .tab-bar button.active {
   font-weight: 600;
+  color: var(--color-accent);
 }
 
 .tab-bar button.active::after {
   content: '';
   position: absolute;
-  bottom: -2px;
-  left: 0;
-  right: 0;
+  bottom: 0;
+  left: 16px;
+  right: 16px;
   height: 3px;
-  background-color: #DC7633;
+  border-radius: 2px;
+  background-color: var(--color-highlight);
 }
 
 .tab-panel {
@@ -160,6 +231,17 @@ a:hover {
 
   figure img {
     width: 100% !important;
+    height: auto !important;
+  }
+
+  /* Except the header portrait: keep it small and centered */
+  .header-row figure.a2ui-image {
+    width: auto !important;
+    margin: 8px auto 0 auto !important;
+  }
+
+  .header-row figure.a2ui-image img {
+    width: 180px !important;
     height: auto !important;
   }
 }
