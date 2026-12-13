@@ -1,78 +1,201 @@
-# Getting Started with Create React App
+# lipyeow.github.io/info
 
-This project was bootstrapped with [Create React App](https://github.com/facebook/create-react-app).
+Source for Lipyeow Lim's personal homepage, served from GitHub Pages at
+<https://lipyeow.github.io/info/>.
 
-To format code:
+The page has a header (photo and short bio) and five tabs: **Computer Scientist**, **Educator**,
+**Software Engineer**, **Martial Artist** and **Chat UI**. The whole page is described in one
+typed spec (`appSpec`, in `src/app-spec.ts`). A small renderer turns the spec into
+[Lit](https://lit.dev) templates and custom elements. It is a static site built with [Vite](https://vite.dev)
+and has no backend.
 
-    npx prettier --write App.js
+> **Audience:** people and coding agents. Agents should read [Quick facts](#quick-facts) and
+> [Working in this repo](#working-in-this-repo-rules-for-coding-agents) before changing
+> anything. Design specs and reference material are in [`wiki/`](wiki/README.md).
 
-To deploy to gh-pages:
+## Quick facts
 
-    npm run deploy
+| | |
+|---|---|
+| Stack | TypeScript, Lit 3, Vite 6, `@tanstack/lit-table`, `marked` |
+| Node | Version pinned in `.nvmrc` (run `nvm use`). Old Node versions such as 14 fail to build. |
+| Page content | `src/app-spec.ts` |
+| Table data | `public/data/*.json` |
+| Verify a change | `npm run build` (runs `tsc` then `vite build`). There is no automated test suite. |
+| Deploy | `npm run deploy` updates the live site. See [Deployment](#deployment). |
 
-## Available Scripts
+## Getting started
 
-In the project directory, you can run:
+```sh
+nvm use            # pick up the Node version in .nvmrc
+npm install
+npm run dev        # http://localhost:5173/info/
+```
 
-### `npm start`
+| Script | What it does |
+|---|---|
+| `npm run dev` | Vite dev server with hot reload |
+| `npm run build` | Type-check with `tsc`, then build to `dist/` |
+| `npm run typecheck` | Type-check only |
+| `npm run preview` | Serve `dist/` at `http://localhost:4173/info/` |
+| `npm run dump-spec` | Print `appSpec` (the flat component list) as JSON |
+| `npm run deploy` | Build, then push `dist/` to the `gh-pages` branch |
 
-Runs the app in the development mode.\
-Open [http://localhost:3000](http://localhost:3000) to view it in the browser.
+## Project structure
 
-The page will reload if you make edits.\
-You will also see any lint errors in the console.
+```
+.
+├── index.html              Vite entry HTML; loads src/main.ts
+├── vite.config.ts          base: '/info/' (the GitHub Pages sub-path)
+├── tsconfig.json
+├── package.json
+├── .nvmrc                  Node version
+├── public/                 Copied unchanged into dist/
+│   ├── data/*.json         Rows for the DataTable components
+│   ├── img/                Images
+│   └── favicon.ico
+├── src/
+│   ├── main.ts             Registers components and styles, mounts <app-root>
+│   ├── app-spec.ts         The spec: every component, its content and layout
+│   ├── a2ui/
+│   │   ├── types.ts        Component interfaces and the A2UIComponent union
+│   │   ├── renderer.ts     Spec → Lit templates, one method per component type
+│   │   └── tabs-host.ts    <a2ui-tabs-host> element
+│   ├── components/
+│   │   ├── data-table.ts   <data-table>: sort, search, group, CSV export
+│   │   ├── rich-content.ts <rich-content>: raw HTML
+│   │   └── chat.ts         <a2ui-chat>: the chatbot; the visitor brings their own LLM key
+│   └── styles/             global.css, data-table.css, chat.css
+├── scripts/
+│   └── dump-spec.ts        Used by `npm run dump-spec` (not type-checked by the build)
+└── wiki/                   Specs and design docs (start at wiki/README.md)
+```
 
-### `npm test`
+## How it works
 
-Launches the test runner in the interactive watch mode.\
-See the section about [running tests](https://facebook.github.io/create-react-app/docs/running-tests) for more information.
+```
+src/app-spec.ts ──► A2UIRenderer ──► Lit templates and custom elements ──► DOM
+  (flat list of          (walks from           <data-table> fetches public/data/*.json
+   components,            the 'root' id)       <a2ui-chat> calls an LLM endpoint
+   linked by id)
+```
 
-### `npm run build`
+- The spec is a flat array of components. Each one has a unique `id`, and parents list their
+  children by `id`. Rendering starts at the component whose `id` is `root`.
+- There are 10 component types: `Column`, `Row`, `Section`, `Tabs`, `Heading`, `Markdown`,
+  `RichContent`, `Image`, `DataTable` and `Chat`. Their fields are listed in
+  [`wiki/components.md`](wiki/components.md).
+- In these docs, a *component* is an entry in the spec and an *element* is a custom HTML tag
+  such as `<data-table>`.
 
-Builds the app for production to the `build` folder.\
-It correctly bundles React in production mode and optimizes the build for the best performance.
+For more detail, see [`wiki/architecture.md`](wiki/architecture.md).
 
-The build is minified and the filenames include the hashes.\
-Your app is ready to be deployed!
+## Common tasks
 
-See the section about [deployment](https://facebook.github.io/create-react-app/docs/deployment) for more information.
+| Task | Where |
+|---|---|
+| Change text, headings or images | `src/app-spec.ts` |
+| Add a publication, student, course or project | `public/data/*.json` (keys are listed in [`wiki/data.md`](wiki/data.md)) |
+| Add a tab | Add an entry to the `tabs` array in `app-spec.ts`, plus a new panel component and its children |
+| Change styling | `src/styles/*.css` |
+| Change the chatbot's instructions | `_extractSiteContent()` in `src/components/chat.ts` ([`wiki/chat.md`](wiki/chat.md)) |
+| Add a new component type | Follow the steps in [`wiki/components.md`](wiki/components.md#adding-a-component-type) |
 
-### `npm run eject`
+Example: add a paragraph under a heading.
 
-**Note: this is a one-way operation. Once you `eject`, you can’t go back!**
+```ts
+// 1. Define the component in the components array of src/app-spec.ts
+{ id: 'cs-new-note', component: 'Markdown', content: 'Some **new** text.' },
+// 2. Add its id to the parent's children array
+{ id: 'tab-panel-0', component: 'Column', children: ['cs-intro', 'cs-new-note', /* … */] },
+```
 
-If you aren’t satisfied with the build tool and configuration choices, you can `eject` at any time. This command will remove the single build dependency from your project.
+## Working in this repo (rules for coding agents)
 
-Instead, it will copy all the configuration files and the transitive dependencies (webpack, Babel, ESLint, etc) right into your project so you have full control over them. All of the commands except `eject` will still work, but they will point to the copied scripts so you can tweak them. At this point you’re on your own.
+**Spec rules**. The compiler can't check these, so check them yourself:
+- Every `id` must be unique. A duplicate silently replaces the earlier component.
+- Every `id` listed in `children` or `tabs[].child` must exist. A missing `id` does not fail the
+  build. Instead the page shows `Error: component "<id>" not found`. An unknown `component` type
+  shows `Unknown component: <type>` in the same way.
+- A component that no parent refers to is not shown on the page, but the chatbot still reads its
+  text (and fetches its data, for a `DataTable`).
+- A floated `Image` must be inside a `Section`, not a `Column`, because flexbox ignores floats.
+- `DataTable.colspecs[].field` must match the keys in its JSON file.
 
-You don’t have to ever use `eject`. The curated feature set is suitable for small and middle deployments, and you shouldn’t feel obligated to use this feature. However we understand that this tool wouldn’t be useful if you couldn’t customize it when you are ready for it.
+**Things to know**:
+- Tables load their data from the **live site**, so local edits to `public/data/` don't show
+  until you deploy. See [`wiki/data.md`](wiki/data.md).
+- These are inserted as raw HTML without sanitizing: `Markdown`, `RichContent`, `Heading` text,
+  `Image` captions, `DataTable` labels, and the chatbot's replies. Only put trusted content in the
+  spec.
+- The chatbot stores the visitor's API key in `sessionStorage` only. Never hard-code keys or
+  endpoints that need a key.
+- New elements follow the existing Lit pattern (`@customElement`, `@property`, light DOM). The
+  decorators rely on `experimentalDecorators` and `useDefineForClassFields: false` in
+  `tsconfig.json`.
 
-## Learn More
+**Workflow**:
+- After any change, run `npm run build`. It must pass with no TypeScript errors.
+- For visual changes, run `npm run preview` and go through the checklist in
+  [Test locally](#1-test-locally-preview) for the tabs you touched.
+- Don't run `npm run deploy` or push to `gh-pages` unless asked, because that updates the
+  public site.
+- Don't commit `dist/`, `node_modules/` or generated `appspec.json`. `.gitignore` already
+  excludes them.
+- Put new design decisions and specs in `wiki/`, and keep this README brief.
 
-You can learn more in the [Create React App documentation](https://facebook.github.io/create-react-app/docs/getting-started).
+## Deployment
 
-To learn React, check out the [React documentation](https://reactjs.org/).
+Always test with a local preview first, then deploy to GitHub Pages.
 
-### Code Splitting
+### 1. Test locally (preview)
 
-This section has moved here: [https://facebook.github.io/create-react-app/docs/code-splitting](https://facebook.github.io/create-react-app/docs/code-splitting)
+```sh
+nvm use
+npm run build      # type-check and build into dist/; it must finish with no errors
+npm run preview    # serve dist/ at http://localhost:4173/info/
+```
 
-### Analyzing the Bundle Size
+The preview serves the same files that will be deployed, under the same `/info/` path. Check:
 
-This section has moved here: [https://facebook.github.io/create-react-app/docs/analyzing-the-bundle-size](https://facebook.github.io/create-react-app/docs/analyzing-the-bundle-size)
+- [ ] The header shows the photo on the left and the bio on the right.
+- [ ] All five tabs open and show their content.
+- [ ] Tables load, sort, search and export CSV. On the Educator tab, courses are grouped by title.
+- [ ] Martial Artist tab: the images float beside the text, and each section starts below the
+      previous image.
+- [ ] Chat UI tab: connect, send a message, see the reply stream in, then disconnect. This needs
+      an endpoint and API key of your own.
+- [ ] At a width of 768px or less, the header stacks and images become full-width.
+- [ ] The browser console shows no errors.
 
-### Making a Progressive Web App
+**Testing data edits:** tables and the chatbot load their data from the live site, so the
+preview won't show edits to `public/data/*.json`. To test them, temporarily change the
+`dataUrl` values in `src/app-spec.ts` to `/info/data/<file>.json` and rebuild. Change them back
+before you deploy or commit.
 
-This section has moved here: [https://facebook.github.io/create-react-app/docs/making-a-progressive-web-app](https://facebook.github.io/create-react-app/docs/making-a-progressive-web-app)
+### 2. Deploy to GitHub Pages
 
-### Advanced Configuration
+```sh
+npm run deploy     # build, then push dist/ to the gh-pages branch
+```
 
-This section has moved here: [https://facebook.github.io/create-react-app/docs/advanced-configuration](https://facebook.github.io/create-react-app/docs/advanced-configuration)
+Then open <https://lipyeow.github.io/info/> and check it. GitHub Pages usually updates within a
+minute or two; refresh hard if you still see the old version.
 
-### Deployment
+- **One-time setup:** in the repo's GitHub settings (Settings → Pages), GitHub Pages must serve
+  from the **`gh-pages` branch, root (`/`)**.
+- `base: '/info/'` in `vite.config.ts` must match the repo name.
+- The `gh-pages` branch holds only build output. Don't edit it by hand.
+- Deploy from a committed state, so you know what is live.
 
-This section has moved here: [https://facebook.github.io/create-react-app/docs/deployment](https://facebook.github.io/create-react-app/docs/deployment)
+**Rolling back:** check out the last good commit, deploy it, then return to your branch:
 
-### `npm run build` fails to minify
+```sh
+git checkout <good-commit>
+npm install && npm run deploy
+git checkout -
+```
 
-This section has moved here: [https://facebook.github.io/create-react-app/docs/troubleshooting#npm-run-build-fails-to-minify](https://facebook.github.io/create-react-app/docs/troubleshooting#npm-run-build-fails-to-minify)
+## License
+
+See [LICENSE](LICENSE).

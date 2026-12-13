@@ -1,0 +1,76 @@
+# Component reference
+
+Source of truth: `src/a2ui/types.ts` for the fields and `src/a2ui/renderer.ts` for the output.
+Every component has `id: string` (unique) and `component: '<Type>'`.
+
+## Layout
+
+| Type | Fields | Renders as | Notes |
+|---|---|---|---|
+| `Column` | `children: string[]` | `<div class="a2ui-column">` (flex column) | Floats inside it don't work |
+| `Row` | `children: string[]` | `<div class="header-row">` (flex row) | Not a general-purpose row: every `Row` gets the header's styling (it wraps, the first child keeps its size, the last child has `min-width: 280px`) and stacks at 768px or less |
+| `Section` | `children: string[]` | `<div class="a2ui-section">` (block flow with clearfix) | Use it for any floated `Image` |
+| `Tabs` | `tabs: { title: string; child: string }[]` | `<a2ui-tabs-host>` | Each `child` is one panel's id |
+
+## Content
+
+| Type | Fields | Renders as | Notes |
+|---|---|---|---|
+| `Heading` | `level: 1–6`, `text` | `<hN>` | `text` is inserted as raw HTML |
+| `Markdown` | `content` | `<div class="a2ui-markdown">` | Parsed with `marked.parse()`; raw HTML is allowed |
+| `RichContent` | `htmlContent` | `<rich-content>` | Raw HTML. Use it only when Markdown can't express the content |
+| `Image` | `src`, `alt?`, `caption?`, `float?: 'left'｜'right'`, `width?`, `height?`, `margin?`, `border?` | `<figure><img>` with an optional `<figcaption>` | See below |
+
+`Image` fields in detail:
+
+- `float`, `margin`: CSS on the `<figure>`.
+- `width`: CSS width on both the `<figure>` and the `<img>`.
+- `height`: CSS height on the `<img>` only.
+- `border`: the HTML `border` attribute on the `<img>` (for example `'1'`), not CSS.
+- `caption`: raw HTML.
+
+## Interactive
+
+| Type | Fields | Renders as | Notes |
+|---|---|---|---|
+| `DataTable` | `dataUrl`, `label` (raw HTML), `colspecs: ColSpec[]`, `options: TableOptions` | `<data-table>` | See below and [data.md](data.md) |
+| `Chat` | `model?` (default `gpt-4o-mini`), `storageKeyPrefix?` (default `a2ui-chat`) | `<a2ui-chat>` | See [chat.md](chat.md) |
+
+### `ColSpec` (`src/components/data-table.ts`)
+
+| Field | Effect |
+|---|---|
+| `title` | Column header text |
+| `field` | Key in each JSON row |
+| `cellStyle?` | Inline CSS on the column's cells. Keys may be camelCase (`minWidth`) or CSS names (`'min-width'`) |
+| `defaultSort?: 'asc'｜'desc'` | Starting sort. If several columns set it, only the first is used |
+| `defaultGroupOrder?: number` | Starting group-by order. Applies only when `options.grouping` is set |
+| `link?: { prefix?, text? }` | Renders the cell as a link to `prefix + value`. If `text` is empty, the link text is the value |
+
+### `TableOptions`
+
+| Field | Status |
+|---|---|
+| `search` | Implemented: a case-insensitive substring search across all columns |
+| `exportButton` | Implemented: "Export CSV" downloads `export.csv` with every row in file order. It ignores the current search and sort |
+| `grouping` | Implemented: groups by the `defaultGroupOrder` columns. Groups start expanded, and clicking a group header collapses it. The grouping can't be changed in the page |
+| `maxBodyHeight` | Implemented: scrolls the table body |
+| `padding: 'dense'｜'normal'` | Implemented |
+| `paging`, `filtering`, `headerStyle`, `tableLayout` | Accepted for compatibility but **not implemented** |
+
+## Adding a component type
+
+1. **Type:** add `interface XComponent extends ComponentBase { component: 'X'; … }` in
+   `src/a2ui/types.ts`, and add it to the `A2UIComponent` union.
+2. **Render:** add `case 'X':` to `renderComponent()` and a `renderX()` method in
+   `src/a2ui/renderer.ts`.
+3. **Element (optional):** if the component has state or a lifecycle, create a Lit element in
+   `src/components/`. Make it light DOM (`createRenderRoot() { return this; }`) and import it in
+   `src/main.ts`.
+4. **Styles:** add CSS to `src/styles/global.css`, or put it in a new file and import that in
+   `main.ts`.
+5. **Chatbot (optional):** if the new type holds text that the chatbot should know about, handle
+   it in `_extractSiteContent()` in `src/components/chat.ts`.
+6. **Docs:** update this page.
+7. **Verify:** run `npm run build`, then use the component in `app-spec.ts` and check it with
+   `npm run dev`.
