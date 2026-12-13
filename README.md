@@ -136,8 +136,8 @@ Example: add a paragraph under a heading.
 
 **Workflow**:
 - After any change, run `npm run build`. It must pass with no TypeScript errors.
-- For visual changes, run `npm run preview` and check every tab you touched. Also check a
-  width of 768px or less, where the header stacks and images become full-width.
+- For visual changes, run `npm run preview` and go through the checklist in
+  [Test locally](#1-test-locally-preview) for the tabs you touched.
 - Don't run `npm run deploy` or push to `gh-pages` unless asked, because that updates the
   public site.
 - Don't commit `dist/`, `node_modules/` or generated `appspec.json`. `.gitignore` already
@@ -146,9 +146,55 @@ Example: add a paragraph under a heading.
 
 ## Deployment
 
-`npm run deploy` builds the site and uses [`gh-pages`](https://www.npmjs.com/package/gh-pages) to
-push `dist/` to the `gh-pages` branch. GitHub Pages must be set to serve from **`gh-pages` /
-root**. The `base: '/info/'` setting in `vite.config.ts` must match the repo name.
+Always test with a local preview first, then deploy to GitHub Pages.
+
+### 1. Test locally (preview)
+
+```sh
+nvm use
+npm run build      # type-check and build into dist/; it must finish with no errors
+npm run preview    # serve dist/ at http://localhost:4173/info/
+```
+
+The preview serves the same files that will be deployed, under the same `/info/` path. Check:
+
+- [ ] The header shows the photo on the left and the bio on the right.
+- [ ] All five tabs open and show their content.
+- [ ] Tables load, sort, search and export CSV. On the Educator tab, courses are grouped by title.
+- [ ] Martial Artist tab: the images float beside the text, and each section starts below the
+      previous image.
+- [ ] Chat UI tab: connect, send a message, see the reply stream in, then disconnect. This needs
+      an endpoint and API key of your own.
+- [ ] At a width of 768px or less, the header stacks and images become full-width.
+- [ ] The browser console shows no errors.
+
+**Testing data edits:** tables and the chatbot load their data from the live site, so the
+preview won't show edits to `public/data/*.json`. To test them, temporarily change the
+`dataUrl` values in `src/app-spec.ts` to `/info/data/<file>.json` and rebuild. Change them back
+before you deploy or commit.
+
+### 2. Deploy to GitHub Pages
+
+```sh
+npm run deploy     # build, then push dist/ to the gh-pages branch
+```
+
+Then open <https://lipyeow.github.io/info/> and check it. GitHub Pages usually updates within a
+minute or two; refresh hard if you still see the old version.
+
+- **One-time setup:** in the repo's GitHub settings (Settings → Pages), GitHub Pages must serve
+  from the **`gh-pages` branch, root (`/`)**.
+- `base: '/info/'` in `vite.config.ts` must match the repo name.
+- The `gh-pages` branch holds only build output. Don't edit it by hand.
+- Deploy from a committed state, so you know what is live.
+
+**Rolling back:** check out the last good commit, deploy it, then return to your branch:
+
+```sh
+git checkout <good-commit>
+npm install && npm run deploy
+git checkout -
+```
 
 ## License
 
