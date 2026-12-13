@@ -101,10 +101,11 @@ shadow DOM parts or CSS variables. New elements must do the same, and should use
 
 - Several URLs point at the live site rather than this repo's files:
   - every `DataTable.dataUrl` (see [data.md](data.md));
-  - `header-img`, at `https://lipyeow.github.io/info/img/`;
   - the Martial Artist images and the publication PDFs, which are served from a separate site
     at `https://lipyeow.github.io/home/` and are not in this repo.
-- `public/img/lipyeow-20210926-c.jpg` and `-d.jpg` are not used anywhere.
+- `public/img/lipyeow-20210926-b.jpg`, `-c.jpg` and `-d.jpg` are not used anywhere. The header
+  uses `public/img/lipyeow-headshot.jpg` through the site-relative path `/info/img/...`, so it
+  also shows in the local preview.
 - `public/data/education.json` is not used by any component. The education list is written as
   Markdown in the spec.
 - Some `TableOptions` fields have no effect (see [components.md](components.md#tableoptions)).

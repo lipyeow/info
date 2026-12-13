@@ -22,7 +22,8 @@ export const appSpec: UpdateComponentsMessage = {
       {
         id: 'header-img',
         component: 'Image',
-        src: 'https://lipyeow.github.io/info/img/lipyeow-20210926-b.jpg',
+        src: '/info/img/lipyeow-headshot.jpg',
+        alt: 'Lipyeow Lim',
         height: '180px',
         margin: '8px 4em 0 4em',
       },
