@@ -313,7 +313,7 @@ In Honolulu, I briefly dabbled in edge and blunt weapons while studying **Kalis 
 
 I Liq Chuan was founded by Sigong Chin Lik Keong in Kuala Lumpur, Malaysia, synthesizing and distilling the various chinese martial arts traditions he had learned. The above-mentioned curriculum was the culmination of decades of teaching by Sifu Sam (Fan Siong) Chin after he emigrated to the United States. Note that the curriculum defers from those from other branches of I Liq Chuan.
 
-I have taught I Liq Chuan since 2007: in New York (2007-2009), in Honolulu (2009-2019). I have also organized I Liq Chuan workshops by Sifu Sam Chin in Honolulu between 2010 to 2015.`,
+I have taught I Liq Chuan since 2007: in New York (2007-2009), in Honolulu (2009-2019), in Fremont, CA (2020-2022) and Dublin, CA (2022-Present). I have also organized I Liq Chuan workshops by Sifu Sam Chin in Honolulu between 2010 to 2015.`,
       },
 
       // ── Kalis Illustrissimo Section ──
