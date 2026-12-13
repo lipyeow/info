@@ -30,9 +30,21 @@ export class AppRoot extends LitElement {
   }
 }
 
-// Mount the app
+// Mount the app. The build writes a static copy of the content into index.html for search
+// engines and AI agents (see wiki/agents.md), hidden in browsers that run this script. Remove
+// it once the app has rendered; if the app fails to render, show it instead of a blank page.
+const showStaticCopy = () => document.documentElement.classList.remove('js');
 const appEl = document.querySelector('#app');
 if (appEl) {
   const root = document.createElement('app-root');
   appEl.appendChild(root);
+  if (root instanceof AppRoot) {
+    root.updateComplete.then(
+      () => document.querySelector('#static-content')?.remove(),
+      showStaticCopy,
+    );
+  } else {
+    // The element's constructor threw (the browser reports that, and makes a plain element).
+    showStaticCopy();
+  }
 }

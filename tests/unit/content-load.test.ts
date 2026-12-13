@@ -5,7 +5,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
-import { ContentError, loadContent } from '../../src/content/load.js';
+import { ContentError, loadContent, loadPage } from '../../src/content/load.js';
 import type { A2UIComponent } from '../../src/a2ui/types.js';
 
 const SITE = `header:
@@ -20,6 +20,14 @@ const SITE = `header:
 tabs:
   - educator
   - chat-ui
+`;
+
+// Appended to every site.yaml the tests write (after any tabs a test adds), unless the
+// text contains "# no-about".
+const ABOUT = `about:
+  name: Sample Name
+  description: A sample site.
+  url: https://example.com/info/
 `;
 
 const EDUCATOR = `title: Educator
@@ -67,10 +75,12 @@ function load(changes: Files = {}) {
   for (const [path, text] of Object.entries(files)) {
     if (text === null) continue;
     mkdirSync(dirname(join(root, path)), { recursive: true });
-    writeFileSync(join(root, path), text);
+    const withAbout = path === 'content/site.yaml' && !text.includes('# no-about');
+    const ended = text.endsWith('\n') || text === '' ? text : text + '\n';
+    writeFileSync(join(root, path), withAbout ? ended + ABOUT : text);
   }
   mkdirSync(join(root, 'content/tabs'), { recursive: true });
-  return loadContent(join(root, 'content'), join(root, 'public/data'), { root });
+  return loadPage(join(root, 'content'), join(root, 'public/data'), { root }).spec;
 }
 
 /** The problems reported for the base content with `changes` applied. */
@@ -416,19 +426,19 @@ describe('the checks, with the messages in wiki/content-format.md', () => {
         ).replace('  - component: Heading\n', '  - component: Heading\n    id: root\n'),
       }),
     ).toEqual([
-      'content/tabs/educator.yaml:4:9: id "root" is reserved (root, header, tabs and tab-... are used by the build)',
-      'content/tabs/educator.yaml:19:9: id "root" is reserved (root, header, tabs and tab-... are used by the build)',
+      'content/tabs/educator.yaml:4:9: id "root" is reserved (root, header, tabs, app, static-content and tab-... are used by the build)',
+      'content/tabs/educator.yaml:19:9: id "root" is reserved (root, header, tabs, app, static-content and tab-... are used by the build)',
     ]);
   });
 
   it('ids are not reserved', () => {
-    for (const id of ['root', 'header', 'tabs', 'tab-x']) {
+    for (const id of ['root', 'header', 'tabs', 'app', 'static-content', 'tab-x']) {
       expect(
         problems({
           'content/tabs/educator.yaml': EDUCATOR.replace('id: edu-teaching', `id: ${id}`),
         }),
       ).toEqual([
-        `content/tabs/educator.yaml:8:9: id "${id}" is reserved (root, header, tabs and tab-... are used by the build)`,
+        `content/tabs/educator.yaml:8:9: id "${id}" is reserved (root, header, tabs, app, static-content and tab-... are used by the build)`,
       ]);
     }
   });
@@ -462,6 +472,42 @@ describe('the checks, with the messages in wiki/content-format.md', () => {
     expect(problems({ 'content/tabs/chat-ui.yaml': CHAT.replace('Chat UI', 'Educator') })).toEqual([
       'content/tabs/chat-ui.yaml:1:8: tab title "Educator" is already used in content/tabs/educator.yaml:1:8',
     ]);
+  });
+
+  it('site.yaml has about, with the right fields', () => {
+    expect(problems({ 'content/site.yaml': '# no-about\n' + SITE })).toEqual([
+      'content/site.yaml:2:1: site.yaml needs "about"',
+    ]);
+    expect(
+      problems({
+        'content/site.yaml':
+          '# no-about\n' + SITE + 'about:\n  name: X\n  url: example.com\n  email: x@example.com\n',
+      }),
+    ).toEqual([
+      'content/site.yaml:15:3: about needs a "description"',
+      'content/site.yaml:16:8: about "url" must be the site\'s full address, ending in "/"',
+      'content/site.yaml:17:3: unknown field "email" in about',
+    ]);
+  });
+
+  it('returns about with the page', () => {
+    const root = mkdtempSync(join(tmpdir(), 'content-'));
+    dirs.push(root);
+    for (const [path, text] of Object.entries({
+      'content/site.yaml': SITE + ABOUT,
+      'content/tabs/educator.yaml': EDUCATOR,
+      'content/tabs/chat-ui.yaml': CHAT,
+      'public/data/teaching.json': ROWS,
+    })) {
+      mkdirSync(dirname(join(root, path)), { recursive: true });
+      writeFileSync(join(root, path), text);
+    }
+    const page = loadPage(join(root, 'content'), join(root, 'public/data'), { root });
+    expect(page.about).toEqual({
+      name: 'Sample Name',
+      description: 'A sample site.',
+      url: 'https://example.com/info/',
+    });
   });
 
   it('site.yaml has a header and tabs, and nothing else', () => {
@@ -629,11 +675,32 @@ describe('names and text', () => {
     }
   });
 
+  it('data-static is written exactly <span data-static="omit">…</span>', () => {
+    const MESSAGE =
+      'write data-static exactly as <span data-static="omit">…</span>, with no other <span> inside';
+    const withText = (text: string) =>
+      problems({
+        'content/tabs/educator.yaml': EDUCATOR.replace('text: Courses', `text: '${text}'`),
+      });
+    expect(withText('A <span data-static="omit">secret</span> B')).toEqual([]);
+    for (const text of [
+      'A <span data-static=omit>secret</span>',
+      'A <span data-static="omit ">secret</span>',
+      'A <span title="x>y" data-static="omit">secret</span>',
+      'A <span data-static="omit"><span>x</span> secret</span>',
+      'A <span data-static="omit">secret',
+      'A <SPAN DATA-STATIC="omit">secret</SPAN>',
+    ]) {
+      const at = 12 + text.toLowerCase().indexOf('data-static');
+      expect(withText(text), text).toEqual([`content/tabs/educator.yaml:5:${at}: ${MESSAGE}`]);
+    }
+  });
+
   it('uses the base path for table data URLs', () => {
     const root = mkdtempSync(join(tmpdir(), 'content-'));
     dirs.push(root);
     for (const [path, text] of Object.entries({
-      'content/site.yaml': SITE,
+      'content/site.yaml': SITE + ABOUT,
       'content/tabs/educator.yaml': EDUCATOR,
       'content/tabs/chat-ui.yaml': CHAT,
       'public/data/teaching.json': ROWS,

@@ -118,5 +118,22 @@ export const containerSchemas = {
   }),
 };
 
+/**
+ * site.yaml `about`: who the site is about, for search engines and AI agents. Not shown on
+ * the page; used for the page's description, link previews, structured data and llms.txt.
+ */
+export const aboutSchema = z.strictObject({
+  name: requiredText,
+  alternateName: text.optional(),
+  description: requiredText,
+  url: z
+    .string()
+    .regex(/^https:\/\/\S+\/$/, 'must be the site\'s full address, ending in "/"'),
+  location: text.optional(),
+  sameAs: z.array(requiredText).optional(),
+});
+
+export type About = z.output<typeof aboutSchema>;
+
 export type LeafType = keyof typeof leafSchemas;
 export type ContainerType = keyof typeof containerSchemas;
