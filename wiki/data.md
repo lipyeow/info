@@ -1,14 +1,19 @@
 # Data files
 
 Table rows live in `public/data/*.json`. Each file is an array of flat objects. Vite copies them
-into `dist/data/`, so they are served at `https://lipyeow.github.io/info/data/<file>.json`.
+into `dist/data/`, so they are served at `/info/data/<file>.json` (on the live site,
+`https://lipyeow.github.io/info/data/<file>.json`).
 
-## Tables read the live site
+## How a table finds its file
 
-Every `DataTable.dataUrl` in `src/app-spec.ts` is an absolute URL to the live site, and the
-chatbot fetches the same URLs. So when you run `npm run dev` or `npm run preview`, tables and the
-chatbot show the **deployed** data, not your edited files. To test local edits, temporarily set
-`dataUrl` to `/info/data/<file>.json`, and change it back before you commit.
+A `DataTable` in `content/` names its file: `data: projects.json`. The build turns that into the
+table's `dataUrl`, `/info/data/projects.json`, so the site always reads its own copy, and the
+chatbot fetches the same files. Edits to `public/data/` therefore show straight away in
+`npm run dev` and the preview.
+
+The content checks ([content-format.md](content-format.md#what-the-checks-catch)) fail if a
+table's file is missing, isn't valid JSON, isn't a list of rows, or lacks a column the table
+shows.
 
 ## Files
 
@@ -24,9 +29,9 @@ chatbot show the **deployed** data, not your edited files. To test local edits, 
 
 - A key that no `colspecs[].field` refers to is not shown in the table. The chatbot still sees
   it, because it sends the whole JSON file to the LLM.
-- To add a column, add the key to the rows **and** add a `ColSpec` to the matching `DataTable` in
-  `src/app-spec.ts`.
+- To add a column, add the key to the rows **and** add it to `colspecs` in the matching
+  `DataTable` in `content/tabs/`.
 - Keep the files valid JSON (no comments or trailing commas). If a fetch or parse fails, the
   table is empty and the chatbot leaves that file out without warning.
-- Values are shown as plain text; HTML in them is not rendered. Only the table's `label` (in the
-  spec) is raw HTML.
+- Values are shown as plain text; HTML in them is not rendered. Only the table's `label` (in
+  `content/`) is raw HTML.

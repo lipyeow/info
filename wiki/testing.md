@@ -10,10 +10,11 @@ npm run test:e2e       # Playwright: builds the site (port 4174) and the visual 
 npm run test:all       # type-check, lint, then both; `npm run deploy` runs this first
 ```
 
-## Expected values come from the spec
+## Expected values come from the content
 
 Tests don't copy content into themselves. `tests/spec-helpers.ts` reads expected values from
-`src/app-spec.ts` and `public/data`:
+`content/` (through `loadSiteContent()`, so it sees the same flat spec as the page) and
+`public/data`:
 
 | Helper | Gives |
 |---|---|
@@ -26,10 +27,10 @@ Tests don't copy content into themselves. `tests/spec-helpers.ts` reads expected
 
 So routine content edits need **no test changes**: adding or removing rows, rewording text,
 renaming most headings, adding sections, swapping photos. A test fails only when the page stops
-showing what the spec says. The one exception is the **content contract** (below), which fails
+showing what the content says. The one exception is the **content contract** (below), which fails
 when you rename a tab, the name, or a table's heading.
 
-The trade-off: a derived test can't notice content removed *by accident*, because the spec is
+The trade-off: a derived test can't notice content removed *by accident*, because the content is
 both the source and the expectation. That is the job of
 **`tests/e2e/content-contract.spec.ts`**. It holds a few facts written out by hand:
 
@@ -52,7 +53,8 @@ Configured in the `test` section of `vite.config.ts`. They run in a simulated br
 
 | File | What it checks |
 |---|---|
-| `spec.test.ts` | The real `appSpec` and `public/data`: `validateSpec()` finds no problems, every image has alt text or a caption, each `DataTable.dataUrl` names a file in `public/data`, every column field appears in the data, and every data file is a non-empty array of flat objects |
+| `content-load.test.ts` | The content loader (`src/content/load.ts`), on small content folders written to a temporary directory: every check in [content-format.md](content-format.md#what-the-checks-catch) with its message and position, the YAML rules, trimming, numbers as text, id generation, `data:` to `dataUrl`, and flattening order |
+| `spec.test.ts` | The real content as loaded, and `public/data`: `validateSpec()` finds no problems, every image has alt text or a caption, each `DataTable.dataUrl` names a file in `public/data`, every column field appears in the data, and every data file is a non-empty array of flat objects |
 | `validate.test.ts` | The checker in `src/a2ui/validate.ts`, using small hand-made specs: missing root, duplicate ids, missing children (including tab panels), unreachable components, two parents, cycles, a floated image outside a Section, a table grouped by two columns |
 | `renderer.test.ts` | `A2UIRenderer` output for Markdown, Heading, Row, Column, Section, Image and Tabs; the inline error cases; tab switching; and `toStyleString()`. RichContent, DataTable and Chat are covered by the browser tests |
 
@@ -84,17 +86,12 @@ Configured in `playwright.config.ts`:
 Every test imports `test` and `expect` from `./fixtures.js`, not from `@playwright/test`. The
 fixture does four things:
 
-1. **Serves the live site from local files.** Requests are redirected as follows:
-
-   | Request | Served from |
-   |---|---|
-   | `https://lipyeow.github.io/info/data/*.json` | `public/data/` |
-   | `https://lipyeow.github.io/info/img/*` | `public/img/` |
-   | `https://lipyeow.github.io/home/**` (Martial Artist photos, from another repo) | a stand-in photo |
-
-   So the tests check this repo's data, not the deployed data. Any *other* request that leaves
-   the local server is blocked and fails the test, so the tests can't quietly start depending
-   on the network. Route new external resources here.
+1. **Keeps the tests off the network.** The page reads its data and images from the local
+   server (`/info/...`), so the tests check this repo's files. Requests for
+   `https://lipyeow.github.io/home/**` (the Martial Artist photos, from another repo) get a
+   stand-in photo. Any *other* request that leaves the local server is blocked and fails the
+   test, so the tests can't quietly start depending on the network. Route new external
+   resources here.
 2. **Stubs Google Fonts.** Text renders in the system fallback font, so screenshots don't
    depend on a web font loading.
 3. **Fails the test on any console error or uncaught exception.** A test that triggers an
@@ -135,18 +132,19 @@ fixture does four things:
 The screenshot tests check styling and layout (colors, spacing, fonts, the phone layout), not
 content. So they run on a test-only page with fixed sample content, not on the real site:
 
-- `tests/visual/frozen-spec.ts` is a small spec with invented placeholder text. It shows every
+- `tests/visual/content/` is small content, in the same YAML format as `content/`, with
+  invented placeholder text. It shows every
   component type and style the site uses: the header, Markdown with links and lists, headings,
   a plain table and a grouped table, floated images with and without captions, and the chatbot.
 - `tests/visual/public/` holds its data files and placeholder SVG images.
 - `vite build --mode visual` (see `vite.config.ts`) builds the real components and CSS with
-  that spec in place of `src/app-spec.ts`, and that folder in place of `public/`, into
+  that content in place of `content/`, and that folder in place of `public/`, into
   `dist-visual/`. It is never deployed.
-- `tests/unit/frozen-spec.test.ts` checks that the frozen spec is valid, uses every component
+- `tests/unit/frozen-spec.test.ts` checks that the frozen content is valid, uses every component
   type, matches its data, and loads nothing from the network.
 
 So editing the real site's content never changes a screenshot; changing a style or a component
-does. When you add a component type or a new style, add an example to the frozen spec (the unit
+does. When you add a component type or a new style, add an example to the frozen content (the unit
 test fails until you do, for a new component type) and update the baselines.
 
 ### Screenshot baselines
@@ -174,14 +172,15 @@ test fails until you do, for a new component type) and update the baselines.
 | New table option | `site.spec.ts`, under `tables`. Read the option from the spec, as the existing checks do |
 | Something that must never disappear | `content-contract.spec.ts` |
 | Layout change for phones | `phone.spec.ts` |
-| New component type or style | An example in `tests/visual/frozen-spec.ts`, then update the baselines |
+| New content rule | The check in `src/content/load.ts`, its message and position in `content-load.test.ts`, and a row in the checks table of [content-format.md](content-format.md#what-the-checks-catch) |
+| New component type or style | An example in `tests/visual/content/`, then update the baselines |
 | Any style or component change | Run `npm run test:e2e:update`, then review the new baselines |
 
 ## Known gaps
 
 - The sort-order check compares values only for number columns; for text columns it checks the
   sort indicator.
-- The screenshots only cover what the frozen spec shows. A style that only the real content
+- The screenshots only cover what the frozen content shows. A style that only the real content
   triggers (for example an unusually long word in a table) isn't covered.
 - Screenshots use the system font, not Open Sans. A broken web-font link wouldn't be caught.
 - The Martial Artist photos and publication PDFs come from another site and are replaced with

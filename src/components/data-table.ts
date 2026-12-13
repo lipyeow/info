@@ -28,6 +28,7 @@ import {
   type SortingState,
   type GroupingState,
 } from '@tanstack/lit-table';
+import type { ColSpec, TableOptions } from '../a2ui/types.js';
 
 type Row = Record<string, unknown>;
 
@@ -55,29 +56,8 @@ const features = tableFeatures({
   aggregationFns: { max: aggregationFn_max },
 });
 
-export interface ColSpec {
-  title: string;
-  field: string;
-  cellStyle?: Record<string, string>;
-  defaultSort?: 'asc' | 'desc';
-  defaultGroupOrder?: number;
-  link?: {
-    prefix?: string;
-    text?: string;
-  };
-}
-
-export interface TableOptions {
-  search?: boolean;
-  paging?: boolean;
-  filtering?: boolean;
-  exportButton?: boolean;
-  maxBodyHeight?: string;
-  padding?: 'dense' | 'normal';
-  grouping?: boolean;
-  headerStyle?: Record<string, string>;
-  tableLayout?: string;
-}
+// Column and option fields are defined by the content schema (src/content/schema.ts).
+export type { ColSpec, TableOptions };
 
 /**
  * Turn a style object into an inline CSS string. Keys may be camelCase

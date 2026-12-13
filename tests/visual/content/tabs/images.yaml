@@ -1,0 +1,40 @@
+title: Image Sections
+children:
+  - component: Markdown
+    content: |
+      *An introduction above two sections, each with a floated image.*
+
+  - component: Section
+    children:
+      - component: Image
+        src: /info/img/landscape.svg
+        caption: "<i>Caption: a placeholder image floated left, with a border.</i>"
+        float: left
+        width: 500px
+        margin: 0 1em 1em 0
+        border: 1
+      - component: Heading
+        level: 2
+        text: A Section with an Image
+      - component: Markdown
+        content: |
+          Text that flows beside the floated image. It includes a
+          [link](https://example.com/e) and enough words to wrap over several lines, so the
+          screenshot shows how text wraps around the image and where the section ends.
+
+          A second paragraph, to show paragraph spacing next to an image.
+
+  - component: Section
+    children:
+      - component: Image
+        src: /info/img/landscape.svg
+        alt: Placeholder landscape
+        float: right
+        width: 360px
+        margin: 0 0 1em 1em
+      - component: Heading
+        level: 2
+        text: An Image Floated Right
+      - component: Markdown
+        content: |
+          A shorter section with the image on the right and no caption.

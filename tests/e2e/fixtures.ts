@@ -1,11 +1,9 @@
 // Shared setup for the browser tests.
 //
-// - Requests to the live site are answered from local files, so the tests check
-//   the data in this repo (not what is deployed) and never need the network:
-//     https://lipyeow.github.io/info/data/*.json -> public/data/*.json
-//     https://lipyeow.github.io/info/img/*       -> public/img/*
-//     https://lipyeow.github.io/home/**          -> a local stand-in photo (those
-//                                                   images live in another repo)
+// - The page reads its tables and images from its own server (/info/...), so the tests
+//   check the files in this repo. Photos from the home site
+//   (https://lipyeow.github.io/home/**) are answered with a local stand-in photo,
+//   since those images live in another repo.
 // - Google Fonts is stubbed out, so text renders in the fallback system font and
 //   screenshots don't change when the web font changes or fails to load.
 // - Any other request that leaves the local server is blocked and fails the test, so a
@@ -13,7 +11,7 @@
 // - Every test fails if the page logs a console error or throws.
 import { test as base, expect } from '@playwright/test';
 import { readFileSync } from 'node:fs';
-import { basename, join } from 'node:path';
+import { join } from 'node:path';
 
 const ROOT = join(import.meta.dirname, '../..');
 const STAND_IN_PHOTO = join(ROOT, 'public/img/lipyeow-20210926-c.jpg');
@@ -38,17 +36,6 @@ export const test = base.extend<{ consoleErrors: string[] }>({
       });
       page.on('pageerror', (err) => errors.push(err.message));
 
-      await page.route('https://lipyeow.github.io/info/data/*.json', (route) =>
-        route.fulfill({
-          path: join(ROOT, 'public/data', basename(new URL(route.request().url()).pathname)),
-          contentType: 'application/json',
-        }),
-      );
-      await page.route('https://lipyeow.github.io/info/img/*', (route) =>
-        route.fulfill({
-          path: join(ROOT, 'public/img', basename(new URL(route.request().url()).pathname)),
-        }),
-      );
       await page.route('https://lipyeow.github.io/home/**', (route) =>
         route.fulfill({ body: readFileSync(STAND_IN_PHOTO), contentType: 'image/jpeg' }),
       );

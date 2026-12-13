@@ -10,3 +10,7 @@ tests/e2e/__screenshots__/
 public/
 tests/visual/public/
 *.md
+
+# Content is written by hand; its format is checked by npm run check-content
+content/
+tests/visual/content/

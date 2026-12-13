@@ -1,0 +1,28 @@
+title: Grouped Table
+children:
+  - component: Markdown
+    content: |
+      *A short introduction above a grouped table.*
+
+  - component: Heading
+    level: 2
+    text: A Grouped Table
+
+  - component: DataTable
+    id: courses
+    label: <i>Rows grouped by title; groups ordered by most recent year.</i>
+    data: courses.json
+    colspecs:
+      - { title: Year, field: year, defaultSort: desc }
+      - { title: Semester, field: semester }
+      - { title: Course, field: num }
+      - { title: Title, field: title, defaultGroupOrder: 0 }
+      - { title: Level, field: level }
+      - { title: Website, field: url, link: { text: "" } }
+    options:
+      search: true
+      paging: false
+      exportButton: true
+      maxBodyHeight: 50vh
+      padding: dense
+      grouping: true

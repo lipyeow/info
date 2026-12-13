@@ -1,9 +1,9 @@
-// Read expected values from the spec (src/app-spec.ts) and the data files (public/data),
+// Read expected values from the content (content/*.yaml) and the data files (public/data),
 // so tests check that the page shows what the spec says, without copying content into tests.
 // The deliberate exceptions are in tests/e2e/content-contract.spec.ts.
 import { readFileSync } from 'node:fs';
 import { basename, join } from 'node:path';
-import { appSpec } from '../src/app-spec.js';
+import { loadSiteContent } from '../src/content/site.js';
 import { childIdsOf } from '../src/a2ui/validate.js';
 import type {
   A2UIComponent,
@@ -14,6 +14,8 @@ import type {
   TabsComponent,
 } from '../src/a2ui/types.js';
 
+// Playwright doesn't run Vite plugins, so load the content as the plugin does.
+export const appSpec = loadSiteContent();
 export const components = appSpec.updateComponents.components;
 const byId = new Map(components.map((c) => [c.id, c]));
 

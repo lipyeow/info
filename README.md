@@ -4,9 +4,10 @@ Source for Lipyeow Lim's personal homepage, served from GitHub Pages at
 <https://lipyeow.github.io/info/>.
 
 The page has a header (photo and short bio) and five tabs: **Computer Scientist**, **Educator**,
-**Software Engineer**, **Martial Artist** and **Chat UI**. The whole page is described in one
-typed spec (`appSpec`, in `src/app-spec.ts`). A small renderer turns the spec into
-[Lit](https://lit.dev) templates and custom elements. It is a static site built with [Vite](https://vite.dev)
+**Software Engineer**, **Martial Artist** and **Chat UI**. The content and layout are written in
+YAML under `content/`, one file per tab ([`wiki/content-format.md`](wiki/content-format.md)).
+The build checks them and turns them into a typed spec (`appSpec`), and a small renderer turns
+the spec into [Lit](https://lit.dev) templates and custom elements. It is a static site built with [Vite](https://vite.dev)
 and has no backend.
 
 > **Audience:** people and coding agents. Agents should read [Quick facts](#quick-facts) and
@@ -19,7 +20,7 @@ and has no backend.
 |---|---|
 | Stack | TypeScript 6, Lit 3, Vite 8, `@tanstack/lit-table` 9, `marked` 18 |
 | Node | 26 (LTS), pinned in `.nvmrc` and required by `engines` in `package.json`. Run `nvm use` (or `nvm install` the first time). |
-| Page content | `src/app-spec.ts` |
+| Page content | `content/` (YAML; the format is in [`wiki/content-format.md`](wiki/content-format.md)) |
 | Table data | `public/data/*.json` |
 | Verify a change | `npm test` (fast unit and spec checks), then `npm run test:e2e` (browser tests). See [Testing](#testing). |
 | Deploy | `npm run deploy` updates the live site. See [Deployment](#deployment). |
@@ -48,7 +49,8 @@ server work without `fsevents`, and the `prepare` script installs the git hooks 
 | `npm run test:e2e` | Browser tests and screenshot comparisons (Playwright) against a fresh build |
 | `npm run test:e2e:update` | Re-create the screenshot baselines after an intended visual change |
 | `npm run test:all` | Type-check, lint, then both kinds of tests |
-| `npm run dump-spec` | Print `appSpec` (the flat component list) as JSON |
+| `npm run check-content` | Check `content/` and list every problem, with file, line and column |
+| `npm run dump-spec` | Print `appSpec`, the content as the page receives it (a flat component list), as JSON |
 | `npm run deploy` | Run `test:all`, build, then push `dist/` to the `gh-pages` branch |
 
 ## Project structure
@@ -59,18 +61,26 @@ server work without `fsevents`, and the `prepare` script installs the git hooks 
 ├── vite.config.ts          base: '/info/' (the GitHub Pages sub-path)
 ├── tsconfig.json
 ├── eslint.config.js        Lint rules (TypeScript, Lit)
-├── .prettierrc.json        Formatting; .prettierignore skips Markdown and public/
+├── .prettierrc.json        Formatting; .prettierignore skips Markdown, public/ and content/
 ├── package.json            Also holds the git hook and lint-staged settings
 ├── .nvmrc                  Node version (26)
+├── content/                The page's content and layout, in YAML
+│   ├── site.yaml           The header and the order of the tabs
+│   └── tabs/*.yaml         One file per tab
 ├── public/                 Copied unchanged into dist/
 │   ├── data/*.json         Rows for the DataTable components
 │   ├── img/                Images
 │   └── favicon.ico
 ├── src/
 │   ├── main.ts             Registers components and styles, mounts <app-root>
-│   ├── app-spec.ts         The spec: every component, its content and layout
+│   ├── app-spec.ts         Exports appSpec, the content loaded by the Vite plugin
+│   ├── content/
+│   │   ├── schema.ts       Every component's fields (Zod): the single source of truth
+│   │   ├── load.ts         Reads content/, checks it, and builds the flat spec
+│   │   └── site.ts         Content folder paths, and loaders for Node code
 │   ├── a2ui/
-│   │   ├── types.ts        Component interfaces and the A2UIComponent union
+│   │   ├── types.ts        Component types (derived from the schema) and the A2UIComponent union
+│   │   ├── validate.ts     Structural checks on the flat spec
 │   │   ├── renderer.ts     Spec → Lit templates, one method per component type
 │   │   └── tabs-host.ts    <a2ui-tabs-host> element
 │   ├── components/
@@ -79,12 +89,13 @@ server work without `fsevents`, and the `prepare` script installs the git hooks 
 │   │   └── chat.ts         <a2ui-chat>: the chatbot; the visitor brings their own LLM key
 │   └── styles/             global.css, data-table.css, chat.css
 ├── tests/
-│   ├── spec-helpers.ts     Reads expected values from the spec and data
-│   ├── unit/               Vitest: spec checks, renderer, helpers
+│   ├── spec-helpers.ts     Reads expected values from the content and data
+│   ├── unit/               Vitest: content loader, spec checks, renderer, helpers
 │   ├── e2e/                Playwright: browser tests and screenshot baselines
 │   └── visual/             Frozen sample content for the screenshot tests (never deployed)
 ├── playwright.config.ts
 ├── scripts/
+│   ├── check-content.ts    Used by `npm run check-content`
 │   ├── dump-spec.ts        Used by `npm run dump-spec`
 │   └── git-hook.sh         Runs each git hook with the Node version in .nvmrc
 └── wiki/                   Specs and design docs (start at wiki/README.md)
@@ -93,12 +104,14 @@ server work without `fsevents`, and the `prepare` script installs the git hooks 
 ## How it works
 
 ```
-src/app-spec.ts ──► A2UIRenderer ──► Lit templates and custom elements ──► DOM
-  (flat list of          (walks from           <data-table> fetches public/data/*.json
-   components,            the 'root' id)       <a2ui-chat> calls an LLM endpoint
-   linked by id)
+content/*.yaml ──► loader ──► appSpec ──► A2UIRenderer ──► Lit templates and elements ──► DOM
+  (a nested tree    (checks,    (flat list of   (walks from    <data-table> fetches /info/data/*.json
+   per tab)          at build)   components,     the 'root' id) <a2ui-chat> calls an LLM endpoint
+                                 linked by id)
 ```
 
+- The content files are a nested tree: one file per tab, read top to bottom. The loader
+  (`src/content/load.ts`, run by a plugin in `vite.config.ts`) checks them and flattens them.
 - The spec is a flat array of components. Each one has a unique `id`, and parents list their
   children by `id`. Rendering starts at the component whose `id` is `root`.
 - There are 10 component types: `Column`, `Row`, `Section`, `Tabs`, `Heading`, `Markdown`,
@@ -113,44 +126,44 @@ For more detail, see [`wiki/architecture.md`](wiki/architecture.md).
 
 | Task | Where |
 |---|---|
-| Change text, headings or images | `src/app-spec.ts` |
+| Change text, headings or images | `content/tabs/<tab>.yaml`, or `content/site.yaml` for the header |
 | Add a publication, student, course or project | `public/data/*.json` (keys are listed in [`wiki/data.md`](wiki/data.md)) |
-| Add a tab | Add an entry to the `tabs` array in `app-spec.ts`, plus a new panel component and its children |
+| Add a tab | A new file in `content/tabs/`, and its name in `tabs` in `content/site.yaml`. Update the content contract too (see [Testing](#testing)) |
 | Change colors | The palette variables (`--color-*`) at the top of `src/styles/global.css` |
 | Change other styling | `src/styles/*.css` |
 | Change the chatbot's instructions | `_extractSiteContent()` in `src/components/chat.ts` ([`wiki/chat.md`](wiki/chat.md)) |
 | Add a new component type | Follow the steps in [`wiki/components.md`](wiki/components.md#adding-a-component-type) |
 
-Example: add a paragraph under a heading.
+Example: add a paragraph under a heading. In the tab's file, write it where it should appear:
 
-```ts
-// 1. Define the component in the components array of src/app-spec.ts
-{ id: 'cs-new-note', component: 'Markdown', content: 'Some **new** text.' },
-// 2. Add its id to the parent's children array
-{ id: 'tab-panel-0', component: 'Column', children: ['cs-intro', 'cs-new-note', /* … */] },
+```yaml
+  - component: Heading
+    level: 2
+    text: Education
+
+  - component: Markdown
+    content: |
+      Some **new** text.
 ```
 
 ## Working in this repo (rules for coding agents)
 
-**Spec rules**. The compiler can't check these; `npm test` does (`src/a2ui/validate.ts`):
-- Every `id` must be unique. A duplicate silently replaces the earlier component.
-- Every `id` listed in `children` or `tabs[].child` must exist. A missing `id` does not fail the
-  build. Instead the page shows `Error: component "<id>" not found`. An unknown `component` type
-  shows `Unknown component: <type>` in the same way.
-- Every component must be reachable from `root`, through exactly one parent. A component that
-  nothing refers to is not shown on the page, but the chatbot still reads its text (and fetches
-  its data, for a `DataTable`).
-- A floated `Image` must be inside a `Section`, not a `Column` or `Row`, because flexbox ignores
-  floats.
-- `DataTable.colspecs[].field` must match the keys in its JSON file.
-- A `DataTable` can group by one column only (one `defaultGroupOrder`).
+**Content rules**. The format and every check are in
+[`wiki/content-format.md`](wiki/content-format.md). The checks run whenever the content is
+loaded (`npm run check-content`, `npm run dev`, `npm run build`, `npm test`, and the pre-commit
+hook), and a problem stops the build with its file, line and column. Among them:
+- Field names and types follow `src/content/schema.ts`; unknown fields are errors.
+- Ids are optional (except on a `DataTable`) and unique; the rest are generated from position.
+- A floated `Image` must be inside a `Section`, because flexbox ignores floats.
+- A `DataTable` names a file in `public/data/` (`data: <file>.json`), its columns must be keys in
+  that file, and it can group by one column only.
+- `src/a2ui/validate.ts` checks the flat spec's structure (ids, references, reachability) after
+  loading. It can't fail for content the loader built, so a failure there is a loader bug.
 
 **Things to know**:
-- Tables load their data from the **live site**, so local edits to `public/data/` don't show
-  until you deploy. See [`wiki/data.md`](wiki/data.md).
 - These are inserted as raw HTML without sanitizing: `Markdown`, `RichContent`, `Heading` text,
-  `Image` captions, `DataTable` labels, and the chatbot's replies. Only put trusted content in the
-  spec.
+  `Image` captions, `DataTable` labels, and the chatbot's replies. Only put trusted content in
+  `content/`.
 - The chatbot stores the visitor's API key in `sessionStorage` only. Never hard-code keys or
   endpoints that need a key.
 - Use the `--color-*` variables from `src/styles/global.css` for every color. Don't hard-code
@@ -182,12 +195,12 @@ Example: add a paragraph under a heading.
 - **Linting:** ESLint with the recommended JavaScript, `typescript-eslint` and Lit rules
   (`eslint.config.js`).
 - **Formatting:** Prettier (`.prettierrc.json`): single quotes, 100-character lines. It formats
-  TypeScript, CSS, HTML and JSON, but not Markdown or `public/`.
+  TypeScript, CSS, HTML and JSON, but not Markdown, `public/` or `content/`.
 - **Git hooks**, installed by `npm install` (through `simple-git-hooks`):
 
   | Hook | Runs | Time |
   |---|---|---|
-  | pre-commit | ESLint `--fix` and Prettier on the staged files only (`lint-staged`) | 1–2 s |
+  | pre-commit | ESLint `--fix` and Prettier on the staged files only (`lint-staged`); `npm run check-content` when content YAML or a data file is staged | 1–2 s |
   | pre-push | `npm run typecheck` and `npm test` | about 5 s |
 
   The browser tests are too slow for a hook. `npm run deploy` runs them instead.
@@ -199,22 +212,23 @@ Example: add a paragraph under a heading.
 
 | Layer | Tool | Where | What it covers |
 |---|---|---|---|
-| Spec checks | Vitest | `tests/unit/spec.test.ts` | The real spec, against every rule above; images have alt text or a caption; data files are well-formed |
+| Content loader | Vitest | `tests/unit/content-load.test.ts` | Every content check with its message, the YAML rules, trimming, id generation and order |
+| Spec checks | Vitest | `tests/unit/spec.test.ts` | The real content as the page receives it; images have alt text or a caption; data files are well-formed |
 | Unit tests | Vitest + happy-dom | `tests/unit/*.test.ts` | The spec checker itself; the renderer (Markdown, Heading, Row/Column/Section, Image, Tabs, error cases, tab switching); `toStyleString` |
 | Browser tests | Playwright | `tests/e2e/site.spec.ts`, `phone.spec.ts` | Header, tabs, tables (every row shown once, sorting, search, grouping, links, CSV export), the chatbot against a fake endpoint, phone layout |
 | Content contract | Playwright | `tests/e2e/content-contract.spec.ts` | The few facts that must never change by accident: the name, photo and résumé link; the five tabs; the four tables; the chatbot |
 | Screenshots | Playwright | `tests/e2e/visual.spec.ts` | Every tab of a test-only page (the real components and CSS with frozen sample content from `tests/visual/`), desktop and phone, compared with baselines in `tests/e2e/__screenshots__/` |
 
-The tests read their expected values from `src/app-spec.ts` and `public/data`, so content
+The tests read their expected values from `content/` and `public/data`, so content
 edits (new rows, reworded text, most renamed headings) need no test changes. The screenshots
 use frozen sample content, so content edits don't change them either. The one exception is the
 content contract, which you update when you change the site's structure on purpose (including
 renaming a tab, the name, or a table's heading). Update the screenshot baselines after a change
 to styles or components.
 
-The browser tests never use the network. Requests to the live site are answered from local
-files, so tables read `public/data/`. Google Fonts is stubbed, so screenshots use the system
-font. Details are in [`wiki/testing.md`](wiki/testing.md).
+The browser tests never use the network. The page reads its tables and images from the local
+server, and the photos it shows from a separate site are answered with a local stand-in. Google
+Fonts is stubbed, so screenshots use the system font. Details are in [`wiki/testing.md`](wiki/testing.md).
 
 **When a screenshot test fails:** Playwright saves the expected image, the actual image and a
 diff in `test-results/`. If the change is intended, run `npm run test:e2e:update` and review the
@@ -247,11 +261,8 @@ can't judge, such as whether a design change looks right:
 - [ ] At a width of 768px or less, the header stacks and images become full-width.
 - [ ] The browser console shows no errors.
 
-**Testing data edits:** the tests read `public/data/*.json` directly, so they check your edits.
-But in the preview, tables and the chatbot load their data from the live site, so the preview
-won't show edits to `public/data/*.json`. To test them, temporarily change the
-`dataUrl` values in `src/app-spec.ts` to `/info/data/<file>.json` and rebuild. Change them back
-before you deploy or commit.
+**Data edits** to `public/data/*.json` show in the preview and in `npm run dev`, because tables
+and the chatbot read the site's own `/info/data/` files.
 
 ### 2. Deploy to GitHub Pages
 

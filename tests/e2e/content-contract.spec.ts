@@ -1,7 +1,7 @@
 // CONTENT CONTRACT
 //
 // The few facts about the site that must never change by accident. Every other test reads
-// its expected values from src/app-spec.ts and public/data, so routine content edits (new
+// its expected values from content/ and public/data, so routine content edits (new
 // rows, reworded text, renamed headings, new sections) need no test changes.
 //
 // These checks are written out by hand on purpose: if one fails, either something was

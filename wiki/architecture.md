@@ -2,8 +2,9 @@
 
 ## Overview
 
-The site is a static, client-side single-page app. The page's layout and text are defined as
-data in `src/app-spec.ts`. A generic renderer turns that data into Lit templates. There is no
+The site is a static, client-side single-page app. The page's layout and text are written as
+YAML in `content/` ([content-format.md](content-format.md)). At build time the loader checks
+them and turns them into a flat spec, and a generic renderer turns that spec into Lit templates. There is no
 server; the only network calls are for JSON data files and, in the Chat UI tab, an LLM endpoint
 the visitor chooses.
 
@@ -19,7 +20,9 @@ index.html
 
 ## The spec (`appSpec`)
 
-`src/app-spec.ts` exports `appSpec`, typed as `UpdateComponentsMessage`:
+`src/app-spec.ts` exports `appSpec`, typed as `UpdateComponentsMessage`. It re-exports the module
+`virtual:site-content`, which the `site-content` plugin in `vite.config.ts` builds by calling
+`loadContent()` (`src/content/load.ts`) on `content/` and `public/data/`:
 
 ```ts
 {
@@ -42,14 +45,35 @@ root (Column)
 │   ├── header-img (Image)
 │   └── header-bio (RichContent)
 └── tabs (Tabs)
-    ├── tab-panel-0  Computer Scientist (Column): intro, education list, publications table
-    ├── tab-panel-1  Educator (Column): intro, students table, courses table
-    ├── tab-panel-2  Software Engineer (Column): intro, patents list, projects table
-    ├── tab-panel-3  Martial Artist (Column): intro and three Sections (image floated beside text)
-    └── tab-panel-4  Chat UI (Chat)
+    ├── tab-computer-scientist  (Column): intro, education list, publications table
+    ├── tab-educator            (Column): intro, students table, courses table
+    ├── tab-software-engineer   (Column): intro, patents list, projects table
+    ├── tab-martial-artist      (Column): intro and three Sections (image floated beside text)
+    └── tab-chat-ui             (Chat)
 ```
 
+Each tab comes from `content/tabs/<name>.yaml`, and its panel's id is `tab-<name>`. Components
+inside a tab have generated ids such as `martial-artist.1.0`, unless the content gives one (the
+tables and the header components do). The list is in page order: each parent before its
+children, so the chatbot reads the content top to bottom.
+
 `npm run dump-spec` prints `appSpec` as JSON, as the flat list.
+
+## Content loader (`src/content/`)
+
+- `schema.ts` defines every component's fields with Zod. It is the single source of truth: the
+  types in `src/a2ui/types.ts` are derived from it with `import type` (except the containers',
+  whose only fields are child ids), so Zod stays out of the page's bundle.
+- `load.ts` exports `loadContent(contentDir, dataDir, options?)` (options: `base`, the site's
+  URL path, and `root`, which paths in messages are relative to). It is plain Node code: it
+  parses the YAML
+  (keeping positions), validates, checks the data files, assigns ids, flattens the tree, and runs
+  `validateSpec()`. On problems it throws a `ContentError` listing all of them as
+  `file:line:col: message`.
+- `site.ts` has the folder paths and `loadSiteContent()` / `loadVisualContent()`, used by the
+  tests and scripts (Playwright and `tsx` don't run Vite plugins).
+- The plugin watches `content/` and `public/data/` in the dev server and reloads the page on a
+  change; a content problem shows in the dev server's error overlay and fails `npm run build`.
 
 ## Renderer (`src/a2ui/renderer.ts`)
 
@@ -100,10 +124,8 @@ shadow DOM parts or CSS variables. New elements must do the same, and should use
 
 ## Known limitations
 
-- Several URLs point at the live site rather than this repo's files:
-  - every `DataTable.dataUrl` (see [data.md](data.md));
-  - the Martial Artist images and the publication PDFs, which are served from a separate site
-    at `https://lipyeow.github.io/home/` and are not in this repo.
+- The Martial Artist images and the publication PDFs are served from a separate site at
+  `https://lipyeow.github.io/home/` and are not in this repo.
 - `public/img/lipyeow-20210926-b.jpg`, `-c.jpg` and `-d.jpg` are not used anywhere. The header
   uses `public/img/lipyeow-headshot.jpg` through the site-relative path `/info/img/...`, so it
   also shows in the local preview.

@@ -1,0 +1,49 @@
+title: Computer Scientist
+children:
+  - component: Markdown
+    content: |
+      *My scientific research career started with my masters thesis
+      on pixel ordering in images. I then investigated the use of
+      machine learning techniques in optimizing database processing
+      in my doctoral dissertation. I continued with more general
+      data management research at the **IBM Thomas J. Watson Research
+      Center** early in my career before embarking on a professorship
+      at the **University of Hawaii at Manoa**. I left academia in 2019 and continued by research endeavors in the industry.*
+
+  - component: Heading
+    level: 2
+    text: Education
+
+  - component: Markdown
+    content: |
+      - 2004 - **Ph.D.** Computer Science, Duke University.
+        Thesis: *Online Methods for Database Optimization*.
+        Advisor: [Jeffrey Scott Vitter](https://en.wikipedia.org/wiki/Jeffrey_Vitter)
+      - 2000 - **M.Sc.** Information Systems & Computer Science, National University of Singapore.
+        Thesis: *A Theoretical Look at Pixel Ordering*.
+        Advisor: [Philip M. Long](http://phillong.info/)
+      - 1999 - **B.Sc.** Information Systems & Computer Science, National University of Singapore.
+        Project: *Implementation of the mobile IPv4 configuration option for PPP IPCP (RFC 2290)*.
+        Advisor: [Yong-Chiang (Y.C.) Tay](https://www.comp.nus.edu.sg/cs/bio/tayyc/)
+
+  - component: Heading
+    level: 2
+    text: Publications
+
+  - component: DataTable
+    id: cs-pubs
+    label: <i>Scientific articles I have (co-)authored.</i>
+    data: pubs.json
+    colspecs:
+      - { title: Year, field: year, defaultSort: desc }
+      - { title: Venue, field: venue }
+      - { title: Title, field: title, cellStyle: { minWidth: 350px } }
+      - { title: Authors, field: authors }
+      - { title: pdf, field: pdf, link: { prefix: https://lipyeow.github.io/home/, text: pdf } }
+    options:
+      search: true
+      paging: false
+      exportButton: true
+      maxBodyHeight: 70vh
+      padding: dense
+      headerStyle: { backgroundColor: "#FDEBD0" }

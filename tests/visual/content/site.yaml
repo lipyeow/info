@@ -1,0 +1,30 @@
+# Shown above the tabs: side by side on desktop, stacked on phones.
+header:
+  - component: Image
+    id: header-img
+    src: /info/img/portrait.svg
+    alt: Placeholder portrait
+    height: 180px
+    margin: 8px 4em 0 4em
+  - component: RichContent
+    id: header-bio
+    htmlContent: |
+      <h1>Sample Name, Ph.D. &nbsp; &nbsp; 示例</h1>
+      <i>A one-line description of what this person does by profession</i>
+      <div align="right"><i> -- and a second line, aligned right.</i></div>
+
+      <br/>
+      Sample City, CA, USA
+      &nbsp; ⬥
+      <a href="https://example.com/resume.pdf">Résumé (pdf)</a>
+      &nbsp; ⬥
+      name at example dot com
+      &nbsp; ⬥
+      <a href="https://example.com/profile">example.com/profile</a>
+
+# The tabs, in order. Each name is a file in tabs/ (without .yaml).
+tabs:
+  - text
+  - grouped
+  - images
+  - chat

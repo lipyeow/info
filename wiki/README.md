@@ -7,6 +7,7 @@ pages go deeper.
 | Page | What it covers |
 |---|---|
 | [architecture.md](architecture.md) | How the page is built: entry point, renderer, custom elements, styling, build and deploy |
+| [content-format.md](content-format.md) | The YAML content files in `content/` (one per tab), what the checks catch, and the contract with the content author |
 | [components.md](components.md) | Reference for the A2UI component types and their fields, and how to add a new type |
 | [data.md](data.md) | The JSON data files: their keys and which tables use them |
 | [chat.md](chat.md) | The Chat UI tab: how it connects to an LLM and how it builds the prompt |
