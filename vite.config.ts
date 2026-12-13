@@ -1,22 +1,52 @@
 /// <reference types="vitest/config" />
-import { fileURLToPath } from 'node:url';
+import { relative, resolve } from 'node:path';
 import { defineConfig, type Plugin } from 'vite';
+import { ContentError, loadContent } from './src/content/load.js';
+import { SITE, VISUAL } from './src/content/site.js';
 
 // `--mode visual` builds the test-only page for the screenshot tests: the real
 // components and CSS, with frozen sample content (tests/visual/) in place of the
 // site's content. It builds to dist-visual/ and is never deployed.
-const VISUAL_SPEC = fileURLToPath(new URL('./tests/visual/frozen-spec.ts', import.meta.url));
-const REAL_SPEC = fileURLToPath(new URL('./src/app-spec.ts', import.meta.url));
 
-/** Resolve every import of src/app-spec.ts to the frozen spec instead. */
-function frozenSpec(): Plugin {
+const VIRTUAL_ID = 'virtual:site-content';
+const RESOLVED_ID = '\0' + VIRTUAL_ID;
+
+/**
+ * Serve the content (YAML in `contentDir`, checked against the tables' data in `dataDir`)
+ * as the module virtual:site-content. A problem in the content fails the build, and in
+ * the dev server shows in the error overlay; an edit reloads the page.
+ */
+function siteContent(dirs: { contentDir: string; dataDir: string }): Plugin {
+  const watched = [dirs.contentDir, dirs.dataDir];
+  const isWatched = (file: string) =>
+    watched.some((dir) => !relative(dir, resolve(file)).startsWith('..'));
   return {
-    name: 'frozen-spec',
-    enforce: 'pre',
-    async resolveId(source, importer, options) {
-      if (!importer || !source.endsWith('app-spec.js')) return null;
-      const resolved = await this.resolve(source, importer, { ...options, skipSelf: true });
-      return resolved?.id === REAL_SPEC ? VISUAL_SPEC : null;
+    name: 'site-content',
+    resolveId(source) {
+      return source === VIRTUAL_ID ? RESOLVED_ID : null;
+    },
+    load(id) {
+      if (id !== RESOLVED_ID) return null;
+      try {
+        const spec = loadContent(dirs.contentDir, dirs.dataDir);
+        return `export default ${JSON.stringify(spec)};`;
+      } catch (err) {
+        if (err instanceof ContentError) this.error(err.message);
+        throw err;
+      }
+    },
+    configureServer(server) {
+      server.watcher.add(watched);
+      const reload = (file: string) => {
+        if (!isWatched(file)) return;
+        const graph = server.environments.client.moduleGraph;
+        const mod = graph.getModuleById(RESOLVED_ID);
+        if (mod) graph.invalidateModule(mod);
+        server.ws.send({ type: 'full-reload' });
+      };
+      server.watcher.on('add', reload);
+      server.watcher.on('change', reload);
+      server.watcher.on('unlink', reload);
     },
   };
 }
@@ -29,7 +59,7 @@ export default defineConfig(({ mode }) => {
     build: {
       outDir: visual ? 'dist-visual' : 'dist',
     },
-    plugins: visual ? [frozenSpec()] : [],
+    plugins: [siteContent(visual ? VISUAL : SITE)],
     test: {
       // Unit and spec tests. Browser tests live in tests/e2e and run with Playwright.
       include: ['tests/unit/**/*.test.ts'],

@@ -9,10 +9,10 @@
 // After an intended visual change, update the baselines and review them before committing:
 //   npm run test:e2e:update
 import type { TabsComponent } from '../../src/a2ui/types.js';
-import { appSpec as frozenSpec } from '../visual/frozen-spec.js';
+import { loadVisualContent } from '../../src/content/site.js';
 import { expect, openSite, openTab, test } from './fixtures.js';
 
-const tabsComponent = frozenSpec.updateComponents.components.find(
+const tabsComponent = loadVisualContent().updateComponents.components.find(
   (c): c is TabsComponent => c.component === 'Tabs',
 )!;
 

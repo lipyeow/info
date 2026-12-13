@@ -16,7 +16,8 @@
     "lint": "eslint . && prettier --check .",
     "format": "prettier --write . && eslint . --fix",
     "test:all": "npm run typecheck && npm run lint && npm test && npm run test:e2e",
-    "dump-spec": "npx --yes tsx scripts/dump-spec.ts",
+    "dump-spec": "tsx scripts/dump-spec.ts",
+    "check-content": "tsx scripts/check-content.ts",
     "deploy": "npm run test:all && npm run build && gh-pages -d dist",
     "prepare": "simple-git-hooks"
   },
@@ -43,10 +44,13 @@
     "lint-staged": "^17.7.0",
     "prettier": "^3.10.2",
     "simple-git-hooks": "^2.14.0",
+    "tsx": "^4.23.16",
     "typescript": "~6.0.3",
     "typescript-eslint": "^8.75.0",
     "vite": "^8.4.2",
-    "vitest": "^5.1.2"
+    "vitest": "^5.1.2",
+    "yaml": "^2.9.1",
+    "zod": "^4.6.7"
   },
   "simple-git-hooks": {
     "pre-commit": "sh scripts/git-hook.sh npx lint-staged",
@@ -57,6 +61,8 @@
       "eslint --fix",
       "prettier --write"
     ],
-    "*.{css,html,json}": "prettier --write"
+    "*.{css,html,json}": "prettier --write",
+    "content/**/*.yaml": "npm run check-content --",
+    "tests/visual/content/**/*.yaml": "npm run check-content --"
   }
 }

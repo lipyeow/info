@@ -1,13 +1,14 @@
 // Checks the frozen sample content used by the screenshot tests (tests/visual/), so
-// it stays valid as the components change. See tests/visual/frozen-spec.ts.
+// it stays valid as the components change. See tests/visual/content/.
 import { describe, expect, it } from 'vitest';
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { A2UIComponent, DataTableComponent } from '../../src/a2ui/types.js';
 import { checkTableFields, validateSpec } from '../../src/a2ui/validate.js';
-import { appSpec as frozenSpec } from '../visual/frozen-spec.js';
+import { loadVisualContent } from '../../src/content/site.js';
 
 const PUBLIC_DIR = join(import.meta.dirname, '../visual/public');
+const frozenSpec = loadVisualContent();
 const components: A2UIComponent[] = frozenSpec.updateComponents.components;
 
 /** The file in tests/visual/public that a /info/... URL is served from. */

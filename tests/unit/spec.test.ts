@@ -1,12 +1,10 @@
-// Checks the real site spec (src/app-spec.ts) and data files (public/data/*.json).
-// These catch the mistakes TypeScript can't: broken ids, unreachable components,
-// and table columns that don't match their data.
+// Checks the site's content (content/*.yaml, as the page receives it) and data files
+// (public/data/*.json). The loader's own checks are tested in content-load.test.ts.
 import { describe, expect, it } from 'vitest';
 import { readFileSync, readdirSync } from 'node:fs';
 import { basename, join } from 'node:path';
-import { appSpec } from '../../src/app-spec.js';
 import { checkTableFields, validateSpec } from '../../src/a2ui/validate.js';
-import { components, dataTables as tables, rowsOf } from '../spec-helpers.js';
+import { appSpec, components, dataTables as tables, rowsOf } from '../spec-helpers.js';
 
 const DATA_DIR = join(import.meta.dirname, '../../public/data');
 
@@ -26,7 +24,7 @@ describe('app spec', () => {
 
 describe('data tables', () => {
   it.each(tables.map((t) => [t.id, t] as const))('%s points at a file in public/data', (_, t) => {
-    expect(t.dataUrl).toMatch(/\/info\/data\/[\w-]+\.json$/);
+    expect(t.dataUrl).toMatch(/^\/info\/data\/[\w.-]+\.json$/);
     const files = readdirSync(DATA_DIR);
     expect(files).toContain(basename(t.dataUrl));
   });

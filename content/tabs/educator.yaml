@@ -1,0 +1,50 @@
+title: Educator
+children:
+  - component: Markdown
+    content: |
+      *Between 2009 and 2019, I was a professor of Information and Computer Science at the University of Hawaii at Manoa where I taught both undergraduate and graduate courses and advised Masters and Doctoral students.*
+
+  - component: Heading
+    level: 2
+    text: Student Advisees
+
+  - component: DataTable
+    id: edu-students
+    label: <i>Students I have had the privilege of mentoring</i>
+    data: students.json
+    colspecs:
+      - { title: Year, field: year }
+      - { title: Degree, field: degree }
+      - { title: Name, field: name, cellStyle: { minWidth: 250px } }
+      - { title: Thesis, field: thesis, cellStyle: { minWidth: 550px } }
+    options:
+      search: true
+      paging: false
+      exportButton: true
+      maxBodyHeight: 50vh
+      padding: dense
+      headerStyle: { backgroundColor: "#FDEBD0" }
+
+  - component: Heading
+    level: 2
+    text: Courses
+
+  - component: DataTable
+    id: edu-teaching
+    label: <i>Undergraduate and graduate courses I have taught</i>
+    data: teaching.json
+    colspecs:
+      - { title: Year, field: year, defaultSort: desc }
+      - { title: Semester, field: semester }
+      - { title: Course, field: num }
+      - { title: Title, field: title, defaultGroupOrder: 0 }
+      - { title: Level, field: level }
+      - { title: Website, field: url, link: { text: "" } }
+    options:
+      search: true
+      paging: false
+      exportButton: true
+      maxBodyHeight: 50vh
+      padding: dense
+      grouping: true
+      headerStyle: { backgroundColor: "#FDEBD0" }

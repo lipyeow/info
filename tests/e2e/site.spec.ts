@@ -1,8 +1,8 @@
 // Desktop browser tests: header, tabs, tables and the chatbot.
 //
-// Every expected value is read from src/app-spec.ts and public/data (see tests/spec-helpers.ts),
+// Every expected value is read from content/ and public/data (see tests/spec-helpers.ts),
 // so content edits need no test changes. The tests fail only when the page stops showing what
-// the spec says. Facts that must never change by accident are in content-contract.spec.ts.
+// the content says. Facts that must never change by accident are in content-contract.spec.ts.
 import { readFileSync } from 'node:fs';
 import type { Page } from '@playwright/test';
 import type { DataTableComponent, RichContentComponent } from '../../src/a2ui/types.js';

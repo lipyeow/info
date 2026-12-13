@@ -1,0 +1,4 @@
+title: Chat UI
+component: Chat
+model: gpt-4o-mini
+storageKeyPrefix: a2ui-chat

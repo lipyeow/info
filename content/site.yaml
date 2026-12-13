@@ -1,0 +1,31 @@
+# Shown above the tabs: side by side on desktop, stacked on phones.
+header:
+  - component: Image
+    id: header-img
+    src: /info/img/lipyeow-headshot.jpg
+    alt: Lipyeow Lim
+    height: 180px
+    margin: 8px 4em 0 4em
+  - component: RichContent
+    id: header-bio
+    htmlContent: |
+      <h1>Lipyeow Lim, Ph.D. &nbsp; &nbsp; 林立耀 </h1>
+      <i>I am a computer scientist, educator, and software engineer by profession</i>
+      <div align="right"><i> -- and a martial artist by avocation.</i></div>
+
+      <br/>
+      Dublin, CA, USA
+      &nbsp; ⬥ &nbsp;
+      <a href="https://lipyeow.github.io/home/cv/resume.pdf">Résumé (pdf)</a>
+      &nbsp; ⬥ &nbsp;
+      lipyeow at gmail dot com
+      &nbsp; ⬥ &nbsp;
+      <a href="https://www.linkedin.com/in/lipyeowlim">www.linkedin.com/in/lipyeowlim</a>
+
+# The tabs, in order. Each name is a file in tabs/ (without .yaml).
+tabs:
+  - computer-scientist
+  - educator
+  - software-engineer
+  - martial-artist
+  - chat-ui

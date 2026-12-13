@@ -1,0 +1,40 @@
+title: Text and Table
+children:
+  - component: Markdown
+    content: |
+      *An italic introduction with a [link in running text](https://example.com/a)
+      that wraps onto a second line on narrower screens, followed by **bold text** and
+      `inline code`.*
+
+      A second paragraph with [another link](https://example.com/b) in the middle of a sentence.
+
+  - component: Heading
+    level: 2
+    text: A Section Heading
+
+  - component: Markdown
+    content: |
+      - A list item with a [link](https://example.com/c) (~12) and trailing text.
+      - A second item, long enough to wrap on a phone screen, with a [longer link text](https://example.com/d).
+      - **Bold** start, then plain text.
+
+  - component: Heading
+    level: 2
+    text: A Plain Table
+
+  - component: DataTable
+    id: papers
+    label: <i>A table with search, export, sorting and a link column.</i>
+    data: papers.json
+    colspecs:
+      - { title: Year, field: year, defaultSort: desc }
+      - { title: Venue, field: venue }
+      - { title: Title, field: title, cellStyle: { minWidth: 350px } }
+      - { title: Authors, field: authors }
+      - { title: pdf, field: pdf, link: { prefix: https://example.com/, text: pdf } }
+    options:
+      search: true
+      paging: false
+      exportButton: true
+      maxBodyHeight: 70vh
+      padding: dense

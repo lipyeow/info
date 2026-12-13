@@ -1,0 +1,65 @@
+title: Martial Artist
+children:
+  - component: Markdown
+    content: |
+      *Studying, training and teaching martial arts is a big part of my life. I
+      started learning **Chen Style Taijiquan** in Singapore from Sifu Chen
+      Hui-Qiu and Sifu Hu Su-Tan in 1993. I was then seconded to study under
+      Grandmaster Zhu Tian-Cai for several years even during my doctoral studies at
+      Duke University. I met [Sifu Sam Chin](https://iliqchuan.com/grand-master-sam-fs-chin/) in 2004 at a park in Manhattan's Chinatown
+      on a Sunday and have since studied the art of **I Liq Chuan** with him.
+      In Honolulu, I briefly dabbled in edge and blunt weapons while studying **Kalis Illustrissimo** with Lowell Manabe from 2017 to 2018.*
+
+  - component: Section
+    children:
+      - component: Image
+        src: https://lipyeow.github.io/home/img/sigong.jpg
+        caption: "<i>Photo: Kuala Lumpur, Malaysia, 2010. Starting bottom left: Kelley, Lipyeow, Ion, Sigong Chin Lik Keong, Hsin, Andy, Johnny.</i>"
+        float: left
+        width: 500px
+        margin: 0 1em 1em 0
+        border: 1
+      - component: Heading
+        level: 2
+        text: I Liq Chuan 意力拳
+      - component: Markdown
+        content: |
+          I consider **I Liq Chuan** my primary art. As an internal martial art, I Liq Chuan's curriculum is the Ph.D. program of martial arts: not only does it cover mechanics and physical movement principles, but it dives into the cognitive processes of learning and of the interaction between you and your opponents.
+
+          I Liq Chuan was founded by Sigong Chin Lik Keong in Kuala Lumpur, Malaysia, synthesizing and distilling the various chinese martial arts traditions he had learned. The above-mentioned curriculum was the culmination of decades of teaching by Sifu Sam (Fan Siong) Chin after he emigrated to the United States. Note that the curriculum defers from those from other branches of I Liq Chuan.
+
+          I have taught I Liq Chuan since 2007: in New York (2007-2009), in Honolulu (2009-2019), in Fremont, CA (2020-2022) and Dublin, CA (2022-Present). I have also organized I Liq Chuan workshops by Sifu Sam Chin in Honolulu between 2010 to 2015.
+
+  - component: Section
+    children:
+      - component: Image
+        src: https://lipyeow.github.io/home/img/20190609_kalis.jpg
+        caption: "<i>Photo: Honolulu, HI, 2019. Lipyeow, Rod, and Lowell</i>"
+        float: right
+        width: 500px
+        margin: 1em 0 1em 1em
+        border: 1
+      - component: Heading
+        level: 2
+        text: Kalis Illustrissimo
+      - component: Markdown
+        content: |
+          A fortuitous meeting of Lowell Manabe and Rod Watson practising Kalis Illustrissimo at Noelani Elementary School in Honolulu, HI, led to two years of weapons training with Lowell Manabe. Lowell Manabe studied under various Balintawak teachers and the Kalis Illustrissimo group under Tony Diego in the Philippines. The beauty of the escrima framework is the distillation of all blunt-and-edge, long-and-short weapons into a set of unifying principles.
+
+  - component: Section
+    children:
+      - component: Image
+        src: https://lipyeow.github.io/home/img/jk-ztc01.JPG
+        caption: "<i>Photo: Durham, NC, 2001. Starting middle row left: Johnny, Genevieve, Jay, CP Ong, GM Zhu Tian Cai, Lipyeow, and Olivia.</i>"
+        float: left
+        width: 500px
+        margin: 1em 1em 1em 0
+        border: 1
+      - component: Heading
+        level: 2
+        text: Chen Style Taijiquan 陳氏太極拳
+      - component: Markdown
+        content: |
+          I started learning Chen style Taijiquan at a class in Yishun, Singapore in circa 1993. I am grateful to my teachers Chen Hui-Qiu and Hu Su-Tan for cultivating my interest and for their meticulous instruction in the nuances of Chen style Taijiquan. A few years later, my primary teachers recommended that I study under GM Zhu Tian-Cai, one of the four tigers or buddha warriors of Chen village Taijiquan.
+
+          I have taught Taijiquan as a teaching assistant in Singapore from 1995 to 1999. During my graduate studies at Duke University between 1999 and 2004, I started a Taijiquan Club, taught Chen Style Taijiquan, and organized several workshops for GM Zhu Tian-Cai.

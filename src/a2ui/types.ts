@@ -1,4 +1,16 @@
-import type { ColSpec, TableOptions } from '../components/data-table.js';
+// The A2UI component types the renderer uses: a flat list of components linked by id.
+//
+// Each component's fields come from the content schema (src/content/schema.ts), so the
+// types and the content checks can't drift apart. These are type-only imports: Zod is
+// not part of the page's bundle.
+import type { z } from 'zod';
+import type { colSpecSchema, leafSchemas, tableOptionsSchema } from '../content/schema.js';
+
+/** A content-file component as A2UI sees it: the same fields, with a required id. */
+type Flat<T> = Omit<T, 'id'> & { id: string };
+
+export type ColSpec = z.output<typeof colSpecSchema>;
+export type TableOptions = z.output<typeof tableOptionsSchema>;
 
 export interface ComponentBase {
   id: string;
@@ -10,6 +22,7 @@ export interface ColumnComponent extends ComponentBase {
   children: string[];
 }
 
+/** The header row. Not written in content files: the loader builds it from site.yaml. */
 export interface RowComponent extends ComponentBase {
   component: 'Row';
   children: string[];
@@ -20,45 +33,10 @@ export interface TabItem {
   child: string;
 }
 
+/** The tab bar. Not written in content files: the loader builds it from site.yaml. */
 export interface TabsComponent extends ComponentBase {
   component: 'Tabs';
   tabs: TabItem[];
-}
-
-export interface RichContentComponent extends ComponentBase {
-  component: 'RichContent';
-  htmlContent: string;
-}
-
-export interface DataTableComponent extends ComponentBase {
-  component: 'DataTable';
-  dataUrl: string;
-  label: string;
-  colspecs: ColSpec[];
-  options: TableOptions;
-}
-
-export interface ImageComponent extends ComponentBase {
-  component: 'Image';
-  src: string;
-  alt?: string;
-  caption?: string;
-  float?: 'left' | 'right';
-  width?: string;
-  height?: string;
-  margin?: string;
-  border?: string;
-}
-
-export interface HeadingComponent extends ComponentBase {
-  component: 'Heading';
-  level: 1 | 2 | 3 | 4 | 5 | 6;
-  text: string;
-}
-
-export interface MarkdownComponent extends ComponentBase {
-  component: 'Markdown';
-  content: string;
 }
 
 export interface SectionComponent extends ComponentBase {
@@ -66,11 +44,16 @@ export interface SectionComponent extends ComponentBase {
   children: string[];
 }
 
-export interface ChatComponent extends ComponentBase {
-  component: 'Chat';
-  model?: string;
-  storageKeyPrefix?: string;
-}
+export type HeadingComponent = Flat<z.output<typeof leafSchemas.Heading>>;
+export type MarkdownComponent = Flat<z.output<typeof leafSchemas.Markdown>>;
+export type RichContentComponent = Flat<z.output<typeof leafSchemas.RichContent>>;
+export type ImageComponent = Flat<z.output<typeof leafSchemas.Image>>;
+export type ChatComponent = Flat<z.output<typeof leafSchemas.Chat>>;
+
+/** In content files a table names its file (`data: pubs.json`); A2UI gets its URL. */
+export type DataTableComponent = Omit<z.output<typeof leafSchemas.DataTable>, 'data'> & {
+  dataUrl: string;
+};
 
 export type A2UIComponent =
   | ColumnComponent
