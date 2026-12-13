@@ -80,7 +80,7 @@ shadow DOM parts or CSS variables. New elements must do the same, and should use
 ## Styling
 
 - `src/styles/global.css` starts with the color palette: CSS variables (`--color-*`) for
-  background, text, borders, the ink-blue accent (links, headings, active tab, buttons), a
+  background, text, borders, the olive-green accent (links, headings, active tab, buttons), a
   muted gold highlight used only for decorative rules, and error states. All stylesheets use
   these variables, so changing a value there recolors the whole site. Text colors meet WCAG AA
   contrast against the backgrounds they appear on.

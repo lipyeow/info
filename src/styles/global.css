@@ -1,27 +1,27 @@
 /* ── Color palette ────────────────────────────────────
-   "Ink on paper": warm off-white background, near-black text,
-   a deep ink-blue accent, a muted gold highlight for decoration,
-   and hairline warm-grey borders.
+   "Olive on parchment": warm cream background, warm near-black text,
+   a deep olive-green accent, a muted gold highlight for decoration,
+   and hairline sand-colored borders.
    Use these variables instead of hard-coded colors. */
 :root {
-  --color-bg: #FAF9F7;            /* page background */
-  --color-surface: #FFFFFF;       /* cards, tables, inputs */
-  --color-surface-muted: #F2F0EC; /* table headers, assistant bubbles */
-  --color-surface-hover: #EAE7E1;
-  --color-row-hover: #F7F6F3;
-  --color-code-bg: #ECE9E3;
+  --color-bg: #F5F0E6;            /* page background (parchment) */
+  --color-surface: #FFFCF6;       /* tables, cards, inputs (ivory) */
+  --color-surface-muted: #EEE7DA; /* assistant bubbles, group rows */
+  --color-surface-hover: #E6DDCC;
+  --color-row-hover: #F8F3EA;
+  --color-code-bg: #EAE2D3;
 
-  --color-text: #1F2124;          /* body text and headings */
-  --color-text-muted: #5C6066;    /* captions, labels, inactive tabs */
-  --color-text-subtle: #6F737A;   /* placeholders, footnotes */
+  --color-text: #2B2521;          /* body text */
+  --color-text-muted: #6A5F55;    /* captions, labels, inactive tabs */
+  --color-text-subtle: #766C62;   /* placeholders, footnotes */
 
-  --color-border: #E5E2DC;
-  --color-border-strong: #CCC8C0; /* inputs, table header rule */
+  --color-border: #E3D9C8;
+  --color-border-strong: #CDBFA9; /* inputs, table header rule */
 
-  --color-accent: #2C4A78;        /* links, active tab, buttons */
-  --color-accent-hover: #1F365A;
-  --color-accent-soft: #E8EDF4;   /* tab bar, table headers, user chat bubbles */
-  --color-accent-soft-hover: #DCE4EF;
+  --color-accent: #4A5D3A;        /* links, headings, active tab, buttons */
+  --color-accent-hover: #394A2C;
+  --color-accent-soft: #E6E8D9;   /* tab bar, table headers, user chat bubbles */
+  --color-accent-soft-hover: #DADDC8;
   --color-highlight: #C29240;     /* muted gold: decorative rules only, never text */
   --color-on-accent: #FFFFFF;
 
