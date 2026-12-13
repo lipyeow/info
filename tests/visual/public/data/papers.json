@@ -1,0 +1,37 @@
+[
+  {
+    "year": 2021,
+    "venue": "Conf A",
+    "title": "A Sample Paper Title That Is Long Enough to Wrap Across Two Lines in the Table",
+    "authors": "Author One, Author Two, Author Three",
+    "pdf": "pub/sample-a.pdf"
+  },
+  {
+    "year": 2019,
+    "venue": "Journal B",
+    "title": "Another Sample Paper",
+    "authors": "Author Two, Author One",
+    "pdf": "pub/sample-b.pdf"
+  },
+  {
+    "year": 2020,
+    "venue": "Workshop C",
+    "title": "A Short Workshop Paper",
+    "authors": "Author Four, Author One",
+    "pdf": "pub/sample-c.pdf"
+  },
+  {
+    "year": 2017,
+    "venue": "Conf A",
+    "title": "An Older Sample Paper with a Medium-Length Title",
+    "authors": "Author One",
+    "pdf": "pub/sample-d.pdf"
+  },
+  {
+    "year": 2018,
+    "venue": "Journal D",
+    "title": "Sample Paper Without a PDF",
+    "authors": "Author Five, Author Six, Author One",
+    "pdf": ""
+  }
+]

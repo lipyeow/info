@@ -1,5 +1,32 @@
 [
   {
+    "end_date": "2025-06-01",
+    "start_date": "2024-11-01",
+    "title": "Splunk AI Tier Prototype",
+    "desc": "A Kubernetes-native, on-premises AI services layer that enables Splunk Enterprise customers in private-cloud or air-gapped environments to locally host foundation models and run generative and predictive AI workflows without external cloud data egress.",
+    "role": "Engineer leader",
+    "affiliation": "Splunk Inc.",
+    "display_date": "Nov 2024 - Jun 2025"
+  },
+  {
+    "end_date": "2025-06-01",
+    "start_date": "2025-03-01",
+    "title": "Splunk MCP Server on Splunk Cloud Platform",
+    "desc": "A Splunk-hosted, zero-installation interface that enforced native RBAC security and let external AI agents list indexes, discover knowledge objects, and execute SPL queries on their Splunk cloud instances.",
+    "role": "Engineer leader",
+    "affiliation": "Splunk Inc.",
+    "display_date": "Mar 2025 - Jun 2025"
+  },
+  {
+    "end_date": "2025-06-11",
+    "start_date": "2025-01-01",
+    "title": "Splunk Machine Learning Toolkit (MLTK) v5.6.0",
+    "desc": "Native external LLM integrations (via AI Commander) and the | ai search command for natural language event processing, alongside multi-variable ONNX model outputs.",
+    "role": "Engineer leader",
+    "affiliation": "Splunk Inc.",
+    "display_date": "Jan 2025 - Jun 2025"
+  },
+  {
     "end_date": "2021-05-01",
     "start_date": "2020-06-01",
     "title": "Network Hunting System for FireEye NX & PX L7 data",

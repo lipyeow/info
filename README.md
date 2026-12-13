@@ -81,7 +81,8 @@ server work without `fsevents`, and the `prepare` script installs the git hooks 
 ├── tests/
 │   ├── spec-helpers.ts     Reads expected values from the spec and data
 │   ├── unit/               Vitest: spec checks, renderer, helpers
-│   └── e2e/                Playwright: browser tests and screenshot baselines
+│   ├── e2e/                Playwright: browser tests and screenshot baselines
+│   └── visual/             Frozen sample content for the screenshot tests (never deployed)
 ├── playwright.config.ts
 ├── scripts/
 │   ├── dump-spec.ts        Used by `npm run dump-spec`
@@ -202,13 +203,14 @@ Example: add a paragraph under a heading.
 | Unit tests | Vitest + happy-dom | `tests/unit/*.test.ts` | The spec checker itself; the renderer (Markdown, Heading, Row/Column/Section, Image, Tabs, error cases, tab switching); `toStyleString` |
 | Browser tests | Playwright | `tests/e2e/site.spec.ts`, `phone.spec.ts` | Header, tabs, tables (every row shown once, sorting, search, grouping, links, CSV export), the chatbot against a fake endpoint, phone layout |
 | Content contract | Playwright | `tests/e2e/content-contract.spec.ts` | The few facts that must never change by accident: the name, photo and résumé link; the five tabs; the four tables; the chatbot |
-| Screenshots | Playwright | `tests/e2e/visual.spec.ts` | Every tab, desktop and phone, compared with baselines in `tests/e2e/__screenshots__/` |
+| Screenshots | Playwright | `tests/e2e/visual.spec.ts` | Every tab of a test-only page (the real components and CSS with frozen sample content from `tests/visual/`), desktop and phone, compared with baselines in `tests/e2e/__screenshots__/` |
 
 The tests read their expected values from `src/app-spec.ts` and `public/data`, so content
-edits (new rows, reworded text, most renamed headings) need no test changes. The exceptions are
-the content contract, which you update when you change the site's structure on purpose (including
-renaming a tab, the name, or a table's heading), and the screenshots, which you update after any
-visible change.
+edits (new rows, reworded text, most renamed headings) need no test changes. The screenshots
+use frozen sample content, so content edits don't change them either. The one exception is the
+content contract, which you update when you change the site's structure on purpose (including
+renaming a tab, the name, or a table's heading). Update the screenshot baselines after a change
+to styles or components.
 
 The browser tests never use the network. Requests to the live site are answered from local
 files, so tables read `public/data/`. Google Fonts is stubbed, so screenshots use the system

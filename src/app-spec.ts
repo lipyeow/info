@@ -234,8 +234,8 @@ In 2022, I joined **Databricks Inc.** as a technical director to lead the cybers
       {
         id: 'swe-patents-list',
         component: 'Markdown',
-        content: `- A list of [my patents](https://patft.uspto.gov/netacgi/nph-Parser?Sect1=PTO2&Sect2=HITOFF&p=1&u=%2Fnetahtml%2FPTO%2Fsearch-bool.html&r=0&f=S&l=50&TERM1=Lipyeow&FIELD1=INNM&co1=AND&TERM2=Lim&FIELD2=INNM&d=PTXT) (~29) at USPTO Patent Full-Text and Image Database.
-- A list of [my patent applications](https://appft.uspto.gov/netacgi/nph-Parser?Sect1=PTO2&Sect2=HITOFF&p=1&u=%2Fnetahtml%2FPTO%2Fsearch-bool.html&r=0&f=S&l=50&TERM1=Lipyeow&FIELD1=IN&co1=AND&TERM2=Lim&FIELD2=IN&d=PG01) (~35) at USPTO Patent Application Full-Text and Image Database.`,
+        content: `- A list of [my patents](https://patents.google.com/?inventor=Lipyeow+Lim&status=GRANT) (~29) on Google Patents.
+- A list of [my patent applications](https://patents.google.com/?inventor=Lipyeow+Lim&status=APPLICATION) (~35) on Google Patents.`,
       },
       {
         id: 'swe-projects-heading',
@@ -313,7 +313,7 @@ In Honolulu, I briefly dabbled in edge and blunt weapons while studying **Kalis 
 
 I Liq Chuan was founded by Sigong Chin Lik Keong in Kuala Lumpur, Malaysia, synthesizing and distilling the various chinese martial arts traditions he had learned. The above-mentioned curriculum was the culmination of decades of teaching by Sifu Sam (Fan Siong) Chin after he emigrated to the United States. Note that the curriculum defers from those from other branches of I Liq Chuan.
 
-I have taught I Liq Chuan since 2007: in New York (2007-2009), in Honolulu (2009-2019). I have also organized I Liq Chuan workshops by Sifu Sam Chin in Honolulu between 2010 to 2015.`,
+I have taught I Liq Chuan since 2007: in New York (2007-2009), in Honolulu (2009-2019), in Fremont, CA (2020-2022) and Dublin, CA (2022-Present). I have also organized I Liq Chuan workshops by Sifu Sam Chin in Honolulu between 2010 to 2015.`,
       },
 
       // ── Kalis Illustrissimo Section ──

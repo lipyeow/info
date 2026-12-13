@@ -1,5 +1,6 @@
 # Generated or managed elsewhere
 dist/
+dist-visual/
 package-lock.json
 test-results/
 playwright-report/
@@ -7,4 +8,5 @@ tests/e2e/__screenshots__/
 
 # Site content: data files are edited by hand or exported, and docs are wrapped by hand
 public/
+tests/visual/public/
 *.md
