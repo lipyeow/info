@@ -5,6 +5,18 @@
     <link rel="icon" href="/info/favicon.ico" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Lipyeow Lim's Home Page</title>
+    <!-- site-head -->
+    <script>
+      // The build writes a static copy of the content into the page, for search engines and
+      // AI agents that don't run JavaScript. Browsers that will run the app hide it right
+      // away; the app removes it when it mounts.
+      if ('noModule' in HTMLScriptElement.prototype) document.documentElement.classList.add('js');
+    </script>
+    <style>
+      .js #static-content {
+        display: none;
+      }
+    </style>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
@@ -14,6 +26,7 @@
   </head>
   <body>
     <div id="app"></div>
+    <!-- static-content -->
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>

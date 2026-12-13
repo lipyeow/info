@@ -2,7 +2,13 @@
 import { existsSync, readdirSync } from 'node:fs';
 import { join, relative, resolve } from 'node:path';
 import { defineConfig, type Plugin } from 'vite';
-import { ContentError, loadContent } from './src/content/load.js';
+import { ContentError, loadPage } from './src/content/load.js';
+import {
+  renderHead,
+  renderLlmsFullTxt,
+  renderLlmsTxt,
+  renderStaticContent,
+} from './src/content/publish.js';
 import { SITE, VISUAL } from './src/content/site.js';
 
 // `--mode visual` builds the test-only page for the screenshot tests: the real
@@ -24,11 +30,22 @@ const RESOLVED_ID = '\0' + VIRTUAL_ID;
  * Serve the content (YAML in `contentDir`, checked against the tables' data in `dataDir`)
  * as the module virtual:site-content. A problem in the content fails the build, and in
  * the dev server shows in the error overlay; an edit reloads the page.
+ *
+ * For search engines and AI agents (wiki/agents.md), it also writes a static copy of the
+ * content and the <head> tags into index.html, and adds llms.txt and llms-full.txt.
  */
 function siteContent(dirs: { contentDir: string; dataDir: string }): Plugin {
   const watched = [dirs.contentDir, dirs.dataDir];
   const isWatched = (file: string) =>
     watched.some((dir) => !relative(dir, resolve(file)).startsWith('..'));
+  const page = () => loadPage(dirs.contentDir, dirs.dataDir);
+  const llmsFiles = () => {
+    const p = page();
+    return {
+      'llms.txt': renderLlmsTxt(p, dirs.dataDir),
+      'llms-full.txt': renderLlmsFullTxt(p, dirs.dataDir),
+    };
+  };
   return {
     name: 'site-content',
     resolveId(source) {
@@ -39,14 +56,33 @@ function siteContent(dirs: { contentDir: string; dataDir: string }): Plugin {
       // So `vite build --watch` rebuilds when content or data changes.
       for (const file of watched.flatMap(filesIn)) this.addWatchFile(file);
       try {
-        const spec = loadContent(dirs.contentDir, dirs.dataDir);
-        return `export default ${JSON.stringify(spec)};`;
+        return `export default ${JSON.stringify(page().spec)};`;
       } catch (err) {
         if (err instanceof ContentError) this.error(err.message);
         throw err;
       }
     },
+    // Runs after Vite's own HTML processing, so it leaves the added links and images alone.
+    transformIndexHtml(html) {
+      const p = page();
+      return html
+        .replace('<!-- site-head -->', renderHead(p))
+        .replace('<!-- static-content -->', renderStaticContent(p, dirs.dataDir));
+    },
+    generateBundle() {
+      for (const [fileName, source] of Object.entries(llmsFiles())) {
+        this.emitFile({ type: 'asset', fileName, source });
+      }
+    },
     configureServer(server) {
+      // Serve llms.txt and llms-full.txt in the dev server too.
+      server.middlewares.use((req, res, next) => {
+        const name = req.url?.split('?')[0].replace(server.config.base, '');
+        const files = llmsFiles() as Record<string, string>;
+        if (!name || !(name in files)) return next();
+        res.setHeader('Content-Type', 'text/plain; charset=utf-8');
+        res.end(files[name]);
+      });
       server.watcher.add(watched);
       const reload = (file: string) => {
         if (!isWatched(file)) return;

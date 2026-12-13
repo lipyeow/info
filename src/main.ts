@@ -30,7 +30,9 @@ export class AppRoot extends LitElement {
   }
 }
 
-// Mount the app
+// Mount the app. First remove the static copy of the content that the build writes into
+// index.html for search engines and AI agents (see wiki/agents.md).
+document.querySelector('#static-content')?.remove();
 const appEl = document.querySelector('#app');
 if (appEl) {
   const root = document.createElement('app-root');

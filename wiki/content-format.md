@@ -32,6 +32,18 @@ A content edit touches only `content/`, `public/data/` and `public/img/`.
 ### `content/site.yaml`
 
 ```yaml
+# About the site's owner, for search engines and AI agents. Not shown on the page.
+about:
+  name: Lipyeow Lim
+  alternateName: 林立耀
+  description: >-
+    Computer scientist, educator and software engineer by profession, and a martial
+    artist by avocation. Based in Dublin, CA, USA.
+  url: https://lipyeow.github.io/info/
+  location: Dublin, CA, USA
+  sameAs:
+    - https://www.linkedin.com/in/lipyeowlim
+
 # Shown above the tabs: side by side on desktop, stacked on phones.
 header:
   - component: Image
@@ -57,6 +69,7 @@ tabs:
 
 | Field | Required | Meaning |
 |---|---|---|
+| `about` | yes | Who the site is about, for search engines and AI agents ([agents.md](agents.md)); not shown on the page. Fields: `name` and `description` (required text), `url` (required: the site's full address, ending in `/`), and optional `alternateName`, `location` and `sameAs` (a list of profile links). The description becomes the page's `<meta name="description">` and link-preview text, so keep it to a sentence or two |
 | `header` | yes | One or more components, shown side by side above the tabs. The header's styling is designed for an `Image` followed by a `RichContent`; other combinations work but aren't tested |
 | `tabs` | yes | Tab file names, in display order. Each must exist in `content/tabs/`, and every file there must be listed |
 
@@ -233,6 +246,7 @@ children, id and data file are still checked, and if `site.yaml` can't be read, 
 | A table's `data` file exists in `public/data/` and is a list of rows | `content/tabs/educator.yaml:22:11: data file "teachng.json" is not in public/data/` |
 | Table columns match their data file | `content/tabs/educator.yaml:27:36: column "titel" is not in teaching.json` |
 | Tab titles and required text aren't empty | `content/tabs/educator.yaml:1:8: "title" must not be empty` |
+| `site.yaml` has `about`, with the right fields | `content/site.yaml:16:8: about "url" must be the site's full address, ending in "/"` |
 | A tab isn't named `header` | `content/site.yaml:19:5: the tab name "header" is reserved for the header` |
 
 `npm run check-content` is the quickest way to see the report: one list, nothing else.

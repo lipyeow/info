@@ -1,3 +1,16 @@
+# About the site's owner, for search engines and AI agents. Not shown on the page: it gives
+# the page's description, link previews, structured data and llms.txt.
+about:
+  name: Lipyeow Lim
+  alternateName: 林立耀
+  description: >-
+    Computer scientist, educator and software engineer by profession, and a martial
+    artist by avocation. Based in Dublin, CA, USA.
+  url: https://lipyeow.github.io/info/
+  location: Dublin, CA, USA
+  sameAs:
+    - https://www.linkedin.com/in/lipyeowlim
+
 # Shown above the tabs: side by side on desktop, stacked on phones.
 header:
   - component: Image

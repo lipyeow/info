@@ -2,7 +2,7 @@
 // The page itself gets the content from the Vite plugin (virtual:site-content).
 import { join } from 'node:path';
 import type { UpdateComponentsMessage } from '../a2ui/types.js';
-import { loadContent } from './load.js';
+import { loadContent, loadPage, type SitePage } from './load.js';
 
 const ROOT = join(import.meta.dirname, '../..');
 
@@ -26,4 +26,9 @@ export function loadSiteContent(): UpdateComponentsMessage {
 /** The frozen sample content as A2UI's flat spec. */
 export function loadVisualContent(): UpdateComponentsMessage {
   return loadContent(VISUAL.contentDir, VISUAL.dataDir);
+}
+
+/** The site's content and site.yaml's `about`. */
+export function loadSitePage(): SitePage {
+  return loadPage(SITE.contentDir, SITE.dataDir);
 }

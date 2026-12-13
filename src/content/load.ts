@@ -21,6 +21,8 @@ import { validateSpec } from '../a2ui/validate.js';
 import {
   DATA_FILE_PATTERN,
   ID_PATTERN,
+  aboutSchema,
+  type About,
   containerSchemas,
   leafSchemas,
   requiredText,
@@ -89,17 +91,32 @@ function findInvisible(text: string): { code: number; index: number } | undefine
 const isReservedId = (id: string) =>
   id === 'root' || id === 'header' || id === 'tabs' || id.startsWith('tab-');
 
+/** Everything the content files describe: the page (as the flat spec) and `about`. */
+export interface SitePage {
+  spec: UpdateComponentsMessage;
+  about: About;
+}
+
 /**
  * Load `contentDir` (site.yaml and tabs/*.yaml), checking table columns against the JSON
- * files in `dataDir`. Returns the flat A2UI spec, or throws a ContentError listing every
- * problem in every file.
+ * files in `dataDir`. Returns the flat A2UI spec and site.yaml's `about`, or throws a
+ * ContentError listing every problem in every file.
  */
-export function loadContent(
+export function loadPage(
   contentDir: string,
   dataDir: string,
   { base = '/info/', root = process.cwd() }: LoadOptions = {},
-): UpdateComponentsMessage {
+): SitePage {
   return new Loader(contentDir, dataDir, base, root).load();
+}
+
+/** Like loadPage(), returning only the flat A2UI spec. */
+export function loadContent(
+  contentDir: string,
+  dataDir: string,
+  options: LoadOptions = {},
+): UpdateComponentsMessage {
+  return loadPage(contentDir, dataDir, options).spec;
 }
 
 /** A parsed YAML file, with what's needed to report positions. */
@@ -116,6 +133,7 @@ class Loader {
   private ids = new Map<string, string>(); // explicit id -> where it was defined
   private titles = new Map<string, string>(); // tab title -> where it was defined
   private headerIds: string[] = [];
+  private about: About | undefined;
   private tabsDir: string;
   private tabsPath: string;
 
@@ -129,7 +147,7 @@ class Loader {
     this.tabsPath = this.shown(this.tabsDir);
   }
 
-  load(): UpdateComponentsMessage {
+  load(): SitePage {
     const site = this.parse(join(this.contentDir, 'site.yaml'));
     // If site.yaml can't be read, still check every tab file, so one run reports everything.
     const tabNames = site?.doc ? this.loadSite(site) : this.tabFiles();
@@ -167,7 +185,7 @@ class Loader {
     if (internal.length > 0) {
       throw new ContentError(internal.map((p) => `internal error in src/content/load.ts: ${p}`));
     }
-    return spec;
+    return { spec, about: this.about! };
   }
 
   // ── Files ────────────────────────────────────────────────────────────
@@ -256,10 +274,15 @@ class Loader {
   private loadSite(site: SourceFile): string[] {
     const root = site.doc!.contents;
     if (!isMap(root)) {
-      this.report(site, root?.range?.[0] ?? 0, 'site.yaml must have "header" and "tabs"');
+      this.report(site, root?.range?.[0] ?? 0, 'site.yaml must have "about", "header" and "tabs"');
       return this.tabFiles();
     }
-    this.checkKeys(site, root, ['header', 'tabs'], 'site.yaml');
+    this.checkKeys(site, root, ['about', 'header', 'tabs'], 'site.yaml');
+
+    const about = root.get('about', true);
+    if (about === undefined) this.report(site, root.range?.[0], 'site.yaml needs "about"');
+    else if (!isMap(about)) this.report(site, about.range?.[0], '"about" must be a set of fields');
+    else this.about = this.validate(site, about, aboutSchema, 'about');
 
     const header = root.get('header', true);
     if (header === undefined) this.report(site, root.range?.[0], 'site.yaml needs "header"');

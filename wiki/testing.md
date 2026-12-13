@@ -56,6 +56,7 @@ Configured in the `test` section of `vite.config.ts`. They run in a simulated br
 | `content-load.test.ts` | The content loader (`src/content/load.ts`), on small content folders written to a temporary directory: every check in [content-format.md](content-format.md#what-the-checks-catch) with its message and position, the YAML rules, trimming, numbers as text, id generation, `data:` to `dataUrl`, and flattening order |
 | `spec.test.ts` | The real content as loaded, and `public/data`: `validateSpec()` finds no problems, every image has alt text or a caption, each `DataTable.dataUrl` names a file in `public/data`, every column field appears in the data, and every data file is a non-empty array of flat objects |
 | `validate.test.ts` | The checker in `src/a2ui/validate.ts`, using small hand-made specs: missing root, duplicate ids, missing children (including tab panels), unreachable components, two parents, cycles, a floated image outside a Section, a table grouped by two columns |
+| `publish.test.ts` | What the build writes for search engines and AI agents (`src/content/publish.ts`), against the real content and data: the static copy has every tab, heading, Markdown block, image and table row; table values are escaped; the `<head>` tags and JSON-LD match `about`; `llms.txt` and `llms-full.txt` have every tab, heading, data file and row. See [agents.md](agents.md) |
 | `renderer.test.ts` | `A2UIRenderer` output for Markdown, Heading, Row, Column, Section, Image and Tabs; the inline error cases; tab switching; and `toStyleString()`. RichContent, DataTable and Chat are covered by the browser tests |
 
 `src/a2ui/validate.ts` sits in `src/` rather than `tests/`, so `tsc` type-checks it with the app
@@ -123,6 +124,10 @@ fixture does four things:
     - `sessionStorage` until Disconnect
     - the 429 error message
 - `content-contract.spec.ts`: the hand-written facts above.
+- `agents.spec.ts`: the raw HTML (fetched without a browser) holds the content, the structured
+  data and every table row; with JavaScript off the static copy shows; `llms.txt` and
+  `llms-full.txt` are served; with JavaScript, the copy is hidden before the app's script runs and
+  removed once it mounts.
 - `phone.spec.ts`: no sideways page scrolling on any tab; a stacked header with a 180px centered
   portrait; other images fill the width.
 - `visual.spec.ts`: a full-page screenshot of every tab of the visual page, desktop and phone.

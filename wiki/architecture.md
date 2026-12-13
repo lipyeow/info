@@ -119,6 +119,10 @@ shadow DOM parts or CSS variables. New elements must do the same, and should use
   rewrites the script URL in `index.html`, but the favicon link is hard-coded with `/info/`.
 - `npm run build` runs `tsc` (type-check only, `noEmit`; it checks `src/`, `tests/`, `scripts/` and
   both config files) and then `vite build` into `dist/`. Files in `public/` are copied as is.
+- The `site-content` plugin also writes a static copy of the content and the `<head>` tags
+  (description, link previews, JSON-LD) into `index.html`, and adds `llms.txt` and
+  `llms-full.txt`, for search engines and AI agents that don't run JavaScript. The app hides
+  and removes the copy, so visitors don't see it. See [agents.md](agents.md).
 - `npm run deploy` runs `npm run test:all` (type-check, lint, all tests), builds, then publishes
   `dist/` to the `gh-pages` branch with the `gh-pages` package.
 

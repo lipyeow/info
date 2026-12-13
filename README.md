@@ -22,6 +22,7 @@ and has no backend.
 | Node | 26 (LTS), pinned in `.nvmrc` and required by `engines` in `package.json`. Run `nvm use` (or `nvm install` the first time). |
 | Page content | `content/` (YAML; the format is in [`wiki/content-format.md`](wiki/content-format.md)) |
 | Table data | `public/data/*.json` |
+| For AI agents | The build writes the content into `index.html` as plain HTML, with structured data, plus `/info/llms.txt` and `/info/llms-full.txt`. See [`wiki/agents.md`](wiki/agents.md). |
 | Verify a change | `npm test` (fast unit and spec checks), then `npm run test:e2e` (browser tests). See [Testing](#testing). |
 | Deploy | `npm run deploy` updates the live site. See [Deployment](#deployment). |
 
@@ -77,6 +78,7 @@ server work without `fsevents`, and the `prepare` script installs the git hooks 
 │   ├── content/
 │   │   ├── schema.ts       Every component's fields (Zod): the single source of truth
 │   │   ├── load.ts         Reads content/, checks it, and builds the flat spec
+│   │   ├── publish.ts      Static HTML, <head> tags and llms.txt for search engines and AI agents
 │   │   └── site.ts         Content folder paths, and loaders for Node code
 │   ├── a2ui/
 │   │   ├── types.ts        Component types (derived from the schema) and the A2UIComponent union
@@ -214,6 +216,7 @@ hook), and a problem stops the build with its file, line and column. Among them:
 |---|---|---|---|
 | Content loader | Vitest | `tests/unit/content-load.test.ts` | Every content check with its message, the YAML rules, trimming, id generation and order |
 | Spec checks | Vitest | `tests/unit/spec.test.ts` | The real content as the page receives it; images have alt text or a caption; data files are well-formed |
+| For AI agents | Vitest, Playwright | `tests/unit/publish.test.ts`, `tests/e2e/agents.spec.ts` | The static copy, `<head>` tags and `llms.txt` hold every tab, heading and table row; the raw HTML has them without JavaScript; visitors never see the copy |
 | Unit tests | Vitest + happy-dom | `tests/unit/*.test.ts` | The spec checker itself; the renderer (Markdown, Heading, Row/Column/Section, Image, Tabs, error cases, tab switching); `toStyleString` |
 | Browser tests | Playwright | `tests/e2e/site.spec.ts`, `phone.spec.ts` | Header, tabs, tables (every row shown once, sorting, search, grouping, links, CSV export), the chatbot against a fake endpoint, phone layout |
 | Content contract | Playwright | `tests/e2e/content-contract.spec.ts` | The few facts that must never change by accident: the name, photo and résumé link; the five tabs; the four tables; the chatbot |

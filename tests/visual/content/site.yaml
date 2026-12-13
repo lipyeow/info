@@ -1,3 +1,12 @@
+# About the site's owner, for search engines and AI agents. Not shown on the page.
+about:
+  name: Sample Name
+  description: A one-line description of what this person does.
+  url: https://example.com/info/
+  location: Sample City, CA, USA
+  sameAs:
+    - https://example.com/profile
+
 # Shown above the tabs: side by side on desktop, stacked on phones.
 header:
   - component: Image

@@ -11,6 +11,7 @@ pages go deeper.
 | [components.md](components.md) | Reference for the A2UI component types and their fields, and how to add a new type |
 | [data.md](data.md) | The JSON data files: their keys and which tables use them |
 | [chat.md](chat.md) | The Chat UI tab: how it connects to an LLM and how it builds the prompt |
+| [agents.md](agents.md) | How search engines and AI agents read the site: the static copy of the content, `<head>` tags, structured data, `llms.txt` |
 | [testing.md](testing.md) | How the tests are organized, how they avoid the network, and how to add one |
 
 ## Conventions for wiki pages
