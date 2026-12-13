@@ -26,7 +26,7 @@ content/
     ├── martial-artist.yaml
     └── chat-ui.yaml
 public/
-├── data/*.json               Table rows (unchanged; see data.md)
+├── data/*.json               Table rows, one file per table (see data.md)
 └── img/                      Images served by this site (unchanged)
 ```
 
@@ -97,7 +97,7 @@ children:
   - component: DataTable
     id: swe-projects
     label: <i>Interesting projects I have worked on.</i>
-    dataUrl: https://lipyeow.github.io/info/data/projects.json
+    data: projects.json          # a file in public/data/
     colspecs:
       - { title: Dates, field: display_date, cellStyle: { minWidth: 100px } }
       - { title: Title, field: title, cellStyle: { minWidth: 140px } }
@@ -136,7 +136,7 @@ differences:
 | `Markdown` | `content` |
 | `RichContent` | `htmlContent` |
 | `Image` | `src`, and `alt` or `caption` (or both); optional `float` (`left` or `right`), `width`, `height`, `margin`, `border` |
-| `DataTable` | `id`, `dataUrl`, `label`, `colspecs`, `options` (see [components.md](components.md#colspec-srccomponentsdata-tablets)) |
+| `DataTable` | `id`, `data`, `label`, `colspecs`, `options` (see [components.md](components.md#colspec-srccomponentsdata-tablets)). `data` is the name of a file in `public/data/`, such as `projects.json`; it replaces `dataUrl` |
 | `Chat` | optional `model`, `storageKeyPrefix` |
 
 Notes for content authors:
@@ -145,10 +145,10 @@ Notes for content authors:
   under `/info/`.
 - In `DataTable.options`, `paging`, `filtering`, `headerStyle` and `tableLayout` are accepted
   but have no effect ([components.md](components.md) explains).
-- Table data edits in `public/data/` don't show in `npm run dev` or the preview until you deploy,
-  because `dataUrl` points at the live site ([data.md](data.md)). The checks and tests do use
-  your local files.
-- A new table also needs its data file in `public/data/` and a row in [data.md](data.md).
+- A table's rows live in `public/data/<file>.json`, and `data: <file>.json` names that file.
+  The build turns it into the address `/info/data/<file>.json`, so the live site reads its own
+  copy, and `npm run dev` and the preview show your local edits straight away.
+- A new table needs its data file in `public/data/` and a row in [data.md](data.md).
 
 ### Ids
 
@@ -219,7 +219,8 @@ with its file, line and column, then stops.
 | Images have `alt` or `caption` | `content/tabs/martial-artist.yaml:8:9: Image needs "alt" or "caption"` |
 | A floated `Image` is inside a `Section` | `content/tabs/martial-artist.yaml:8:9: a floated Image must be inside a Section` |
 | A `DataTable` groups by at most one column | `content/tabs/educator.yaml:20:5: DataTable groups by 2 columns; only one is supported` |
-| Table columns match their data file in `public/data/` | `content/tabs/educator.yaml:20:5: column "titel" is not in teaching.json` |
+| A table's `data` file exists in `public/data/` and is a list of rows | `content/tabs/educator.yaml:22:11: data file "teachng.json" is not in public/data/` |
+| Table columns match their data file | `content/tabs/educator.yaml:20:5: column "titel" is not in teaching.json` |
 
 `npm run check-content` is the quickest way to see the report: one list, nothing else.
 
@@ -248,7 +249,6 @@ The browser tests then check that the page shows what the content says
 - HTML and Markdown being safe. They are inserted into the page as written, so only use HTML you
   wrote or trust: a script or event handler in it would run for every visitor. The
   [README](../README.md#working-in-this-repo-rules-for-coding-agents) lists where this applies.
-- Keeping `dataUrl` pointing at the live site, as [data.md](data.md) explains.
 - Looking at the result with `npm run dev` (or `npm run build && npm run preview`), because the
   checks can't judge wording or appearance.
 
@@ -261,9 +261,10 @@ For the coding agent that builds this.
   that lists every problem. It parses with the `yaml` package (YAML 1.2 core schema), keeping
   each node's position (`LineCounter` and node ranges) so errors carry `file:line:col`; trims
   text, converts numbers in text fields, validates, assigns ids, runs the data-file and
-  `validateSpec()` checks, and flattens the tree. It maps each table's live `dataUrl`
-  (`https://lipyeow.github.io/info/data/<file>.json`) to `<dataDir>/<file>.json` for the column
-  check.
+  `validateSpec()` checks, and flattens the tree. A table's `data: <file>.json` is checked
+  against `<dataDir>/<file>.json` and becomes `dataUrl: /info/data/<file>.json` in the flat spec
+  (the base path `/info/` matches `base` in `vite.config.ts`). The renderer and the chatbot keep
+  reading `dataUrl`, so neither changes.
 - **Flattening:** depth-first, each parent before its children: `root`, `header`, the header
   components, `tabs`, then each tab's panel followed by its contents. That is the order of
   `src/app-spec.ts` today, which the chatbot relies on (it reads components in list order).
@@ -282,10 +283,11 @@ For the coding agent that builds this.
     `tests/e2e/visual.spec.ts`, `scripts/dump-spec.ts`, and a new `scripts/check-content.ts`
     (`npm run check-content`).
 - **Vite plugin** (`vite.config.ts`): active in every mode. It serves `virtual:site-content` by
-  calling `loadContent()`; uses `content/`, or `tests/visual/content/` in `--mode visual`
-  (replacing today's `app-spec.js` redirect); adds the folder to the dev server's watcher and
-  invalidates the module when a file is added, removed or changed, which reloads the page; and
-  turns a `ContentError` into a build error, shown in the dev server's overlay.
+  calling `loadContent()` with `content/` and `public/data/`, or in `--mode visual` with
+  `tests/visual/content/` and `tests/visual/public/data/` (replacing today's `app-spec.js`
+  redirect). It adds both folders to the dev server's watcher and invalidates the module when a
+  file is added, removed or changed, which reloads the page. It turns a `ContentError` into a
+  build error, shown in the dev server's overlay.
 - **Tooling:** add `content/` to `.prettierignore`. Add a lint-staged entry,
   `content/**/*.yaml` → `npm run check-content`. Dependencies: `yaml` and `zod` (dev).
 - **Screenshot tests:** the frozen content moves from `tests/visual/frozen-spec.ts` to
@@ -302,14 +304,22 @@ For the coding agent that builds this.
      generated ones.
    - Write `&nbsp;` for the header's non-breaking spaces.
    - Keep `storageKeyPrefix: a2ui-chat` on the Chat tab.
+   - Replace each `dataUrl: https://lipyeow.github.io/info/data/<file>.json` with
+     `data: <file>.json`.
 4. **Acceptance:**
    - `loadContent()` deep-equals the saved spec once ids are mapped from old to new, strings are
-     trimmed, and non-breaking spaces are written as `&nbsp;`. (This also proves the chatbot
-     reads the same text in the same order.)
+     trimmed, non-breaking spaces are written as `&nbsp;`, and each live `dataUrl` is replaced by
+     `/info/data/<file>.json`. (This also proves the chatbot reads the same text in the same
+     order.)
    - Screenshots of every tab of the real site, desktop and phone, are pixel-identical before
-     and after.
+     and after, with `public/data/` the same as the deployed data.
+   - After the first deploy, every table on the live site loads (its own `/info/data/` copy
+     instead of the absolute address), and the chatbot's prompt includes all the data files.
    - `npm run test:all` passes. The test changes are limited to the files under "Who calls
      what".
 5. Update the README, [architecture.md](architecture.md), [chat.md](chat.md),
    [components.md](components.md), [data.md](data.md) and [testing.md](testing.md) to point at
-   `content/` and the new panel ids, and remove the **Proposed** label from this page.
+   `content/`, the new panel ids and `data:`. In data.md, the "Tables read the live site"
+   section goes, since local edits now show in development. In `tests/e2e/fixtures.ts`, the
+   route that answers live-site data requests from `public/data/` is no longer needed, because
+   the page asks its own server. Then remove the **Proposed** label from this page.
