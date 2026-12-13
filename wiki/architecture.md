@@ -21,7 +21,7 @@ index.html
 ## The spec (`appSpec`)
 
 `src/app-spec.ts` exports `appSpec`, typed as `UpdateComponentsMessage`. It re-exports the module
-`virtual:site-content`, which the `site-content` plugin in `vite.config.ts` builds by calling
+`virtual:site-content`, which the `site-content` plugin (`src/content/vite-plugin.ts`) builds by calling
 `loadContent()` (`src/content/load.ts`) on `content/` and `public/data/`:
 
 ```ts

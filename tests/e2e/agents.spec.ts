@@ -1,6 +1,7 @@
 // What search engines and AI agents get from the built site (see wiki/agents.md): most of
 // them read the HTML without running JavaScript, so the build writes the content into it.
 // Expected values come from the content and data, like the other tests.
+import type { Browser, Page } from '@playwright/test';
 import { loadSitePage } from '../../src/content/site.js';
 import { components, dataTables, rowsOf, tabs } from '../spec-helpers.js';
 import { expect, openSite, test } from './fixtures.js';
@@ -8,35 +9,44 @@ import { expect, openSite, test } from './fixtures.js';
 const { about } = loadSitePage();
 const headings = components.filter((c) => c.component === 'Heading');
 
+/** A page in its own context, kept off the network (photos and fonts just don't load). */
+async function isolatedPage(browser: Browser, javaScriptEnabled = true): Promise<Page> {
+  const context = await browser.newContext({ javaScriptEnabled });
+  const page = await context.newPage();
+  await page.route(/^https?:\/\/(?!localhost)/, (route) => route.abort());
+  return page;
+}
+
 test.describe('without JavaScript', () => {
-  test('the HTML holds the content, every table row and the structured data', async ({
-    request,
-  }) => {
+  test('the raw HTML holds the static copy, but not the email address', async ({ request }) => {
     const response = await request.get('./');
     expect(response.ok()).toBe(true);
     const html = await response.text();
-
-    expect(html).toContain(`<meta name="description" content="${about.description}"`);
+    expect(html).toContain('<div id="static-content">');
     expect(html).toContain('<script type="application/ld+json">');
-    expect(html).toContain(about.name);
-    for (const t of tabs) expect(html).toContain(`<section id="${t.panelId}"><h2>${t.title}</h2>`);
-    for (const h of headings) expect(html).toContain(`>${h.text}</h`);
-    for (const t of dataTables) {
-      const table = html.slice(html.indexOf(`<table id="${t.id}">`));
-      const body = table.slice(0, table.indexOf('</table>'));
-      expect(body.match(/<tr>/g)?.length, t.id).toBe(rowsOf(t).length + 1);
-    }
+    expect(html).not.toContain('gmail');
   });
 
-  test('a browser with JavaScript off shows the static content', async ({ browser }) => {
-    const context = await browser.newContext({ javaScriptEnabled: false });
-    const page = await context.newPage();
-    // Keep it off the network: photos from the home site and fonts are simply not loaded.
-    await page.route(/^https?:\/\/(?!localhost)/, (route) => route.abort());
+  test('a browser with JavaScript off shows every tab, heading and table row', async ({
+    browser,
+  }) => {
+    const page = await isolatedPage(browser, false);
     await page.goto('./');
-    await expect(page.locator('#static-content')).toBeVisible();
-    await expect(page.locator('#static-content h2')).toHaveText(tabs.map((t) => t.title));
-    await context.close();
+    const copy = page.locator('#static-content');
+    await expect(copy).toBeVisible();
+    await expect(page.locator('meta[name=description]')).toHaveAttribute(
+      'content',
+      about.description,
+    );
+    await expect(copy.locator('header')).toContainText(about.name);
+    await expect(copy.locator('main > section > h2')).toHaveText(tabs.map((t) => t.title));
+    for (const h of headings) {
+      await expect(copy.locator('main').getByText(h.text, { exact: true }).first()).toBeAttached();
+    }
+    for (const t of dataTables) {
+      await expect(copy.locator(`table#${t.id} tbody tr`)).toHaveCount(rowsOf(t).length);
+    }
+    await page.context().close();
   });
 });
 
@@ -46,29 +56,48 @@ test.describe('llms.txt', () => {
       const response = await request.get(file);
       expect(response.ok()).toBe(true);
       expect(response.headers()['content-type']).toMatch(/^text\/plain/);
-      const text = await response.text();
-      expect(text.startsWith(`# ${about.name}`)).toBe(true);
+      expect((await response.text()).startsWith(`# ${about.name}`)).toBe(true);
     });
   }
 });
 
-test('visitors never see the static copy: hidden at once, removed when the app mounts', async ({
-  browser,
-  page,
-}) => {
-  // Before the app's script runs, the copy is already hidden. (A separate context, because
-  // blocking the script logs errors that the shared fixture would fail on.)
-  const context = await browser.newContext();
-  const early = await context.newPage();
-  await early.route(/^https?:\/\/(?!localhost)/, (route) => route.abort());
-  await early.route('**/assets/*.js', (route) => route.abort());
-  await early.goto('./');
-  await expect(early.locator('html')).toHaveClass(/\bjs\b/);
-  await expect(early.locator('#static-content')).toBeAttached();
-  await expect(early.locator('#static-content')).toBeHidden();
-  await context.close();
+test.describe('visitors with JavaScript', () => {
+  test('never see the static copy: hidden at once, removed when the app mounts', async ({
+    browser,
+    page,
+  }) => {
+    // Hold the app's script back, and look at the page meanwhile.
+    const early = await isolatedPage(browser);
+    let release!: () => void;
+    const held = new Promise<void>((resolve) => (release = resolve));
+    await early.route('**/assets/*.js', async (route) => {
+      await held;
+      await route.continue();
+    });
+    // The page doesn't finish loading while its module script is held, so don't wait for it.
+    const loading = early.goto('./');
+    await expect(early.locator('html')).toHaveClass(/\bjs\b/);
+    await expect(early.locator('#static-content')).toBeAttached();
+    await expect(early.locator('#static-content')).toBeHidden();
+    release();
+    await loading;
+    await expect(early.locator('app-root')).toBeAttached();
+    await expect(early.locator('#static-content')).toHaveCount(0);
+    await early.context().close();
 
-  // Once the app has mounted, it is gone.
-  await openSite(page);
-  await expect(page.locator('#static-content')).toHaveCount(0);
+    // Once the app has mounted, the copy is gone.
+    await openSite(page);
+    await expect(page.locator('#static-content')).toHaveCount(0);
+  });
+
+  test("see the static copy if the app's script fails to load, not a blank page", async ({
+    browser,
+  }) => {
+    const page = await isolatedPage(browser);
+    await page.route('**/assets/*.js', (route) => route.abort());
+    await page.goto('./');
+    await expect(page.locator('#static-content')).toBeVisible();
+    await expect(page.locator('html')).not.toHaveClass(/\bjs\b/);
+    await page.context().close();
+  });
 });

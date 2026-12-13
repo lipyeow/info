@@ -168,7 +168,8 @@ Notes for content authors:
   (the tests use it). Keep `header-img` as well, for symmetry.
 - An id is lowercase letters, digits and hyphens: `swe-projects`. It must be unique across all
   files.
-- `root`, `header`, `tabs` and every id starting with `tab-` are reserved for the build.
+- `root`, `header`, `tabs`, `app`, `static-content` and every id starting with `tab-` are
+  reserved for the build and the page.
 - Components without an `id` get one from their position, joined with dots, which an
   author's id can never contain. A tab can't be named `header`, so a tab's generated ids never
   match the header's:
@@ -202,6 +203,10 @@ Notes for content authors:
 - **Text can't be empty** where it is required: `Heading.text`, `Markdown.content`,
   `RichContent.htmlContent`, `Image.src`, `DataTable.label`, and each column's `title` and
   `field`. Optional text may be empty, as in `link: { text: "" }`.
+- **Leaving something out of the static copy.** Wrap it in `<span data-static="omit">…</span>`
+  (in `htmlContent` or Markdown, with no other `<span>` inside) to show it on the page but leave
+  it out of the copy that the build writes into `index.html` for search engines and AI agents.
+  The header uses it for the email address. See [agents.md](agents.md).
 - **No invisible characters.** Non-breaking and other special spaces, zero-width characters,
   soft hyphens, line separators and the controls that change text direction are rejected,
   because nobody can see them in the file. That includes ones written as escapes in quoted
@@ -246,7 +251,7 @@ children, id and data file are still checked, and if `site.yaml` can't be read, 
 | A table's `data` file exists in `public/data/` and is a list of rows | `content/tabs/educator.yaml:22:11: data file "teachng.json" is not in public/data/` |
 | Table columns match their data file | `content/tabs/educator.yaml:27:36: column "titel" is not in teaching.json` |
 | Tab titles and required text aren't empty | `content/tabs/educator.yaml:1:8: "title" must not be empty` |
-| `site.yaml` has `about`, with the right fields | `content/site.yaml:16:8: about "url" must be the site's full address, ending in "/"` |
+| `site.yaml` has `about`, with the right fields | `content/site.yaml:9:8: about "url" must be the site's full address, ending in "/"` |
 | A tab isn't named `header` | `content/site.yaml:19:5: the tab name "header" is reserved for the header` |
 
 `npm run check-content` is the quickest way to see the report: one list, nothing else.
@@ -318,10 +323,10 @@ For the coding agent that builds this.
     `tests/unit/spec.test.ts`), `tests/unit/frozen-spec.test.ts`, `tests/e2e/visual.spec.ts`,
     `scripts/dump-spec.ts` and `scripts/check-content.ts` (`npm run check-content`, which checks
     both `content/` and `tests/visual/content/`).
-- **Vite plugin** (`vite.config.ts`): active in every mode. It serves `virtual:site-content` by
-  calling `loadContent()` with `content/` and `public/data/`, or in `--mode visual` with
-  `tests/visual/content/` and `tests/visual/public/data/` (replacing today's `app-spec.js`
-  redirect). It adds both folders to the dev server's watcher and invalidates the module when a
+- **Vite plugin** (`src/content/vite-plugin.ts`, used by `vite.config.ts`): active in every
+  mode. It serves `virtual:site-content` by calling `loadContent()` with `content/` and
+  `public/data/`, or in `--mode visual` with `tests/visual/content/` and
+  `tests/visual/public/data/` (replacing today's `app-spec.js` redirect). It adds both folders to the dev server's watcher and invalidates the module when a
   file or folder is added, removed or changed, which reloads the page; for `vite build --watch`
   it registers every file in them. It turns a `ContentError` into a build error, shown in the
   dev server's overlay.

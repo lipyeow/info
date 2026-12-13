@@ -76,7 +76,8 @@ function load(changes: Files = {}) {
     if (text === null) continue;
     mkdirSync(dirname(join(root, path)), { recursive: true });
     const withAbout = path === 'content/site.yaml' && !text.includes('# no-about');
-    writeFileSync(join(root, path), withAbout ? text + ABOUT : text);
+    const ended = text.endsWith('\n') || text === '' ? text : text + '\n';
+    writeFileSync(join(root, path), withAbout ? ended + ABOUT : text);
   }
   mkdirSync(join(root, 'content/tabs'), { recursive: true });
   return loadPage(join(root, 'content'), join(root, 'public/data'), { root }).spec;
@@ -425,19 +426,19 @@ describe('the checks, with the messages in wiki/content-format.md', () => {
         ).replace('  - component: Heading\n', '  - component: Heading\n    id: root\n'),
       }),
     ).toEqual([
-      'content/tabs/educator.yaml:4:9: id "root" is reserved (root, header, tabs and tab-... are used by the build)',
-      'content/tabs/educator.yaml:19:9: id "root" is reserved (root, header, tabs and tab-... are used by the build)',
+      'content/tabs/educator.yaml:4:9: id "root" is reserved (root, header, tabs, app, static-content and tab-... are used by the build)',
+      'content/tabs/educator.yaml:19:9: id "root" is reserved (root, header, tabs, app, static-content and tab-... are used by the build)',
     ]);
   });
 
   it('ids are not reserved', () => {
-    for (const id of ['root', 'header', 'tabs', 'tab-x']) {
+    for (const id of ['root', 'header', 'tabs', 'app', 'static-content', 'tab-x']) {
       expect(
         problems({
           'content/tabs/educator.yaml': EDUCATOR.replace('id: edu-teaching', `id: ${id}`),
         }),
       ).toEqual([
-        `content/tabs/educator.yaml:8:9: id "${id}" is reserved (root, header, tabs and tab-... are used by the build)`,
+        `content/tabs/educator.yaml:8:9: id "${id}" is reserved (root, header, tabs, app, static-content and tab-... are used by the build)`,
       ]);
     }
   });

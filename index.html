@@ -9,8 +9,22 @@
     <script>
       // The build writes a static copy of the content into the page, for search engines and
       // AI agents that don't run JavaScript. Browsers that will run the app hide it right
-      // away; the app removes it when it mounts.
-      if ('noModule' in HTMLScriptElement.prototype) document.documentElement.classList.add('js');
+      // away; the app removes it when it mounts. If a script fails to load or run before
+      // then, show the copy again rather than a blank page. (Once the app has removed it,
+      // this does nothing.)
+      if ('noModule' in HTMLScriptElement.prototype) {
+        document.documentElement.classList.add('js');
+        window.addEventListener(
+          'error',
+          function (event) {
+            var target = event.target;
+            if (event instanceof ErrorEvent || (target && target.tagName === 'SCRIPT')) {
+              document.documentElement.classList.remove('js');
+            }
+          },
+          true,
+        );
+      }
     </script>
     <style>
       .js #static-content {

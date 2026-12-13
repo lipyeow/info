@@ -79,6 +79,7 @@ server work without `fsevents`, and the `prepare` script installs the git hooks 
 │   │   ├── schema.ts       Every component's fields (Zod): the single source of truth
 │   │   ├── load.ts         Reads content/, checks it, and builds the flat spec
 │   │   ├── publish.ts      Static HTML, <head> tags and llms.txt for search engines and AI agents
+│   │   ├── vite-plugin.ts  The Vite plugin: serves the content to the app, fills index.html
 │   │   └── site.ts         Content folder paths, and loaders for Node code
 │   ├── a2ui/
 │   │   ├── types.ts        Component types (derived from the schema) and the A2UIComponent union
@@ -113,7 +114,7 @@ content/*.yaml ──► loader ──► appSpec ──► A2UIRenderer ──�
 ```
 
 - The content files are a nested tree: one file per tab, read top to bottom. The loader
-  (`src/content/load.ts`, run by a plugin in `vite.config.ts`) checks them and flattens them.
+  (`src/content/load.ts`, run by the Vite plugin in `src/content/vite-plugin.ts`) checks them and flattens them.
 - The spec is a flat array of components. Each one has a unique `id`, and parents list their
   children by `id`. Rendering starts at the component whose `id` is `root`.
 - There are 10 component types: `Column`, `Row`, `Section`, `Tabs`, `Heading`, `Markdown`,
@@ -216,7 +217,7 @@ hook), and a problem stops the build with its file, line and column. Among them:
 |---|---|---|---|
 | Content loader | Vitest | `tests/unit/content-load.test.ts` | Every content check with its message, the YAML rules, trimming, id generation and order |
 | Spec checks | Vitest | `tests/unit/spec.test.ts` | The real content as the page receives it; images have alt text or a caption; data files are well-formed |
-| For AI agents | Vitest, Playwright | `tests/unit/publish.test.ts`, `tests/e2e/agents.spec.ts` | The static copy, `<head>` tags and `llms.txt` hold every tab, heading and table row; the raw HTML has them without JavaScript; visitors never see the copy |
+| For AI agents | Vitest, Playwright | `tests/unit/publish.test.ts`, `tests/unit/vite-plugin.test.ts`, `tests/e2e/agents.spec.ts` | The static copy, `<head>` tags and `llms.txt` hold every tab, heading and table row, but not the email address; the raw HTML has them without JavaScript; visitors never see the copy unless the app's script fails |
 | Unit tests | Vitest + happy-dom | `tests/unit/*.test.ts` | The spec checker itself; the renderer (Markdown, Heading, Row/Column/Section, Image, Tabs, error cases, tab switching); `toStyleString` |
 | Browser tests | Playwright | `tests/e2e/site.spec.ts`, `phone.spec.ts` | Header, tabs, tables (every row shown once, sorting, search, grouping, links, CSV export), the chatbot against a fake endpoint, phone layout |
 | Content contract | Playwright | `tests/e2e/content-contract.spec.ts` | The few facts that must never change by accident: the name, photo and résumé link; the five tabs; the four tables; the chatbot |

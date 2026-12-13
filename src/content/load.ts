@@ -87,9 +87,12 @@ function findInvisible(text: string): { code: number; index: number } | undefine
   return undefined;
 }
 
-/** Ids the build gives its own components. */
-const isReservedId = (id: string) =>
-  id === 'root' || id === 'header' || id === 'tabs' || id.startsWith('tab-');
+/**
+ * Ids the build uses: for its own components, and in the page (#app, and #static-content
+ * for search engines and AI agents, where tables keep their ids).
+ */
+const RESERVED_IDS = new Set(['root', 'header', 'tabs', 'app', 'static-content']);
+const isReservedId = (id: string) => RESERVED_IDS.has(id) || id.startsWith('tab-');
 
 /** Everything the content files describe: the page (as the flat spec) and `about`. */
 export interface SitePage {
@@ -587,7 +590,7 @@ class Loader {
       this.report(
         file,
         at,
-        `id "${own}" is reserved (root, header, tabs and tab-... are used by the build)`,
+        `id "${own}" is reserved (root, header, tabs, app, static-content and tab-... are used by the build)`,
       );
       return own;
     }

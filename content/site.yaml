@@ -31,8 +31,8 @@ header:
       &nbsp; ⬥ &nbsp;
       <a href="https://lipyeow.github.io/home/cv/resume.pdf">Résumé (pdf)</a>
       &nbsp; ⬥ &nbsp;
-      lipyeow at gmail dot com
-      &nbsp; ⬥ &nbsp;
+      <span data-static="omit">lipyeow at gmail dot com
+      &nbsp; ⬥ &nbsp;</span>
       <a href="https://www.linkedin.com/in/lipyeowlim">www.linkedin.com/in/lipyeowlim</a>
 
 # The tabs, in order. Each name is a file in tabs/ (without .yaml).
