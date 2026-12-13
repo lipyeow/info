@@ -32,13 +32,23 @@ function parseCsv(text: string): string[][] {
     const ch = text[i];
     const row = rows[rows.length - 1];
     if (quoted) {
-      if (ch === '"' && text[i + 1] === '"') (field += '"'), i++;
-      else if (ch === '"') quoted = false;
-      else field += ch;
-    } else if (ch === '"') quoted = true;
-    else if (ch === ',') row.push(field), (field = '');
-    else if (ch === '\n') row.push(field), (field = ''), rows.push([]);
-    else field += ch;
+      if (ch === '"' && text[i + 1] === '"') {
+        field += '"';
+        i++; // skip the second quote of ""
+      } else if (ch === '"') {
+        quoted = false;
+      } else {
+        field += ch;
+      }
+    } else if (ch === '"') {
+      quoted = true;
+    } else if (ch === ',' || ch === '\n') {
+      row.push(field);
+      field = '';
+      if (ch === '\n') rows.push([]);
+    } else {
+      field += ch;
+    }
   }
   rows[rows.length - 1].push(field);
   return rows;
@@ -62,16 +72,18 @@ test.describe('header', () => {
       };
     }, bio);
     expect((await rendered.textContent())!.replace(/\s+/g, ' ').trim()).toBe(expected.text);
-    expect(await rendered.locator('a').evaluateAll((as) => as.map((a) => a.getAttribute('href')))).toEqual(
-      expected.links
-    );
+    expect(
+      await rendered.locator('a').evaluateAll((as) => as.map((a) => a.getAttribute('href'))),
+    ).toEqual(expected.links);
   });
 
   test('shows the photo from the spec, loaded', async ({ page }) => {
     const [photo] = ofType('header', 'Image');
     const img = page.locator('.header-row img');
     await expect(img).toHaveAttribute('src', photo.src);
-    await expect.poll(() => img.evaluate((i: HTMLImageElement) => i.naturalWidth)).toBeGreaterThan(0);
+    await expect
+      .poll(() => img.evaluate((i: HTMLImageElement) => i.naturalWidth))
+      .toBeGreaterThan(0);
   });
 });
 
@@ -96,7 +108,9 @@ test.describe('tabs', () => {
       for (const image of ofType(panelId, 'Image')) {
         const img = panel.locator(`img[src="${image.src}"]`);
         await expect(img).toBeVisible();
-        await expect.poll(() => img.evaluate((i: HTMLImageElement) => i.naturalWidth)).toBeGreaterThan(0);
+        await expect
+          .poll(() => img.evaluate((i: HTMLImageElement) => i.naturalWidth))
+          .toBeGreaterThan(0);
       }
     });
   }
@@ -123,8 +137,9 @@ test.describe('tables', () => {
   // Each data row on the page, as the text of its plain-text cells, in spec column order.
   async function shownRows(el: import('@playwright/test').Locator, t: DataTableComponent) {
     return el.locator('tbody tr:not(.group-header)').evaluateAll(
-      (trs, cols) => trs.map((tr) => cols.map((i) => tr.children[i - 1]?.textContent?.trim() ?? '')),
-      textColumns(t).map(([, i]) => i)
+      (trs, cols) =>
+        trs.map((tr) => cols.map((i) => tr.children[i - 1]?.textContent?.trim() ?? '')),
+      textColumns(t).map(([, i]) => i),
     );
   }
 
@@ -139,7 +154,9 @@ test.describe('tables', () => {
       test('shows every row once, with the spec’s columns', async ({ page }) => {
         const el = await openTable(page, t);
         const rows = rowsOf(t);
-        const shown = (await el.locator('thead th').allTextContents()).map((h) => h.replace(/[▲▼]/g, '').trim());
+        const shown = (await el.locator('thead th').allTextContents()).map((h) =>
+          h.replace(/[▲▼]/g, '').trim(),
+        );
         expect(shown).toEqual(displayedColumns(t).map((c) => c.title));
         await expect(el.locator('tbody tr:not(.group-header)')).toHaveCount(rows.length);
         await expect(el.locator('.data-table-footer')).toHaveText(records(rows.length));
@@ -150,7 +167,9 @@ test.describe('tables', () => {
 
       const sortCol = t.colspecs.find((c) => c.defaultSort);
       if (sortCol) {
-        test(`starts sorted by ${sortCol.title}, and a header click reverses it`, async ({ page }) => {
+        test(`starts sorted by ${sortCol.title}, and a header click reverses it`, async ({
+          page,
+        }) => {
           const el = await openTable(page, t);
           const header = el.locator('thead th', { hasText: sortCol.title });
           const desc = sortCol.defaultSort === 'desc';
@@ -179,7 +198,8 @@ test.describe('tables', () => {
             const inOrder = (v: number[]) =>
               v.every((x, i) => i === 0 || (descending ? v[i - 1] >= x : v[i - 1] <= x));
             // Rows are in order within each group…
-            for (const g of groups) expect(inOrder(g.map(Number)), `rows within a group`).toBe(true);
+            for (const g of groups)
+              expect(inOrder(g.map(Number)), `rows within a group`).toBe(true);
             // …and groups are in order of their largest value (e.g. most recent year).
             if (t.options.grouping) {
               const maxes = groups.map((g) => Math.max(...g.map(Number)));
@@ -235,7 +255,9 @@ test.describe('tables', () => {
         });
 
         if (t.options.search) {
-          test('a group collapsed during a search stays the only collapsed one', async ({ page }) => {
+          test('a group collapsed during a search stays the only collapsed one', async ({
+            page,
+          }) => {
             const el = await openTable(page, t);
             const rows = rowsOf(t);
             // Search for one group's value, collapse that group, then clear the search.
@@ -246,7 +268,7 @@ test.describe('tables', () => {
             await group.click();
             await el.locator('.data-table-search').fill('');
             await expect(el.locator('tbody tr.group-header')).toHaveCount(
-              new Set(rows.map((r) => r[groupCol.field])).size
+              new Set(rows.map((r) => r[groupCol.field])).size,
             );
             await expect(el.locator('tbody tr:not(.group-header)')).toHaveCount(rows.length - size);
           });
@@ -280,7 +302,9 @@ test.describe('tables', () => {
           const [header, ...rows] = parseCsv(readFileSync((await download.path())!, 'utf8'));
           expect(header).toEqual(t.colspecs.map((c) => c.title));
           // Every row, in file order, with every value (quoted values unquoted).
-          expect(rows).toEqual(rowsOf(t).map((r) => t.colspecs.map((c) => String(r[c.field] ?? ''))));
+          expect(rows).toEqual(
+            rowsOf(t).map((r) => t.colspecs.map((c) => String(r[c.field] ?? ''))),
+          );
         });
       }
     });
@@ -293,7 +317,12 @@ test.describe('chatbot', () => {
   // Answers chat requests like an OpenAI-compatible endpoint, streaming the reply
   // in two chunks. Records each request so the test can check what was sent.
   async function fakeEndpoint(page: Page, status = 200) {
-    const requests: { headers: Record<string, string>; body: any }[] = [];
+    type ChatRequest = {
+      model: string;
+      stream: boolean;
+      messages: { role: string; content: string }[];
+    };
+    const requests: { headers: Record<string, string>; body: ChatRequest }[] = [];
     const cors = {
       'access-control-allow-origin': '*',
       'access-control-allow-headers': 'authorization, content-type',
@@ -340,7 +369,10 @@ test.describe('chatbot', () => {
     expect(headers['authorization']).toBe('Bearer sk-test-key');
     expect(body.model).toBe('test-model');
     expect(body.stream).toBe(true);
-    expect(body.messages.at(-1)).toEqual({ role: 'user', content: 'Where did he do his PhD?' });
+    expect(body.messages[body.messages.length - 1]).toEqual({
+      role: 'user',
+      content: 'Where did he do his PhD?',
+    });
 
     // The system prompt carries all of the site's text and data.
     const system = body.messages[0];

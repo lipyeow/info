@@ -26,11 +26,16 @@ export default defineConfig({
   },
   // One baseline folder per test file; the OS is part of the file name because
   // font rendering differs between operating systems.
-  snapshotPathTemplate: '{testDir}/__screenshots__/{testFileName}/{arg}-{projectName}-{platform}{ext}',
+  snapshotPathTemplate:
+    '{testDir}/__screenshots__/{testFileName}/{arg}-{projectName}-{platform}{ext}',
   projects: [
     {
       name: 'desktop',
-      use: { ...devices['Desktop Chrome'], channel: 'chrome', viewport: { width: 1280, height: 900 } },
+      use: {
+        ...devices['Desktop Chrome'],
+        channel: 'chrome',
+        viewport: { width: 1280, height: 900 },
+      },
       testIgnore: /phone\.spec\.ts/,
     },
     {

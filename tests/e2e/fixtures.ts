@@ -31,7 +31,7 @@ export const test = base.extend<{ consoleErrors: string[] }>({
         (route) => {
           blocked.push(route.request().url());
           return route.abort('blockedbyclient');
-        }
+        },
       );
       page.on('console', (msg) => {
         if (msg.type() === 'error') errors.push(msg.text());
@@ -42,24 +42,28 @@ export const test = base.extend<{ consoleErrors: string[] }>({
         route.fulfill({
           path: join(ROOT, 'public/data', basename(new URL(route.request().url()).pathname)),
           contentType: 'application/json',
-        })
+        }),
       );
       await page.route('https://lipyeow.github.io/info/img/*', (route) =>
-        route.fulfill({ path: join(ROOT, 'public/img', basename(new URL(route.request().url()).pathname)) })
+        route.fulfill({
+          path: join(ROOT, 'public/img', basename(new URL(route.request().url()).pathname)),
+        }),
       );
       await page.route('https://lipyeow.github.io/home/**', (route) =>
-        route.fulfill({ body: readFileSync(STAND_IN_PHOTO), contentType: 'image/jpeg' })
+        route.fulfill({ body: readFileSync(STAND_IN_PHOTO), contentType: 'image/jpeg' }),
       );
       await page.route(/fonts\.(googleapis|gstatic)\.com/, (route) =>
-        route.fulfill({ body: '', contentType: 'text/css' })
+        route.fulfill({ body: '', contentType: 'text/css' }),
       );
 
       await use(errors);
-      expect(blocked, 'requests to the network (route them to local files in fixtures.ts)').toEqual([]);
+      expect(blocked, 'requests to the network (route them to local files in fixtures.ts)').toEqual(
+        [],
+      );
       // A blocked request also logs a console error; it is already reported above.
       expect(
         errors.filter((e) => !blocked.length || !e.includes('ERR_BLOCKED_BY_CLIENT')),
-        'console errors on the page'
+        'console errors on the page',
       ).toEqual([]);
     },
     { auto: true },

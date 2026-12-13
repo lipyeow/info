@@ -11,7 +11,7 @@ test('the page never scrolls sideways', async ({ page }) => {
   for (const { title } of tabs) {
     await openTab(page, title);
     const overflow = await page.evaluate(
-      () => document.documentElement.scrollWidth - document.documentElement.clientWidth
+      () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
     );
     expect(overflow, `horizontal overflow on ${title}`).toBeLessThanOrEqual(0);
   }

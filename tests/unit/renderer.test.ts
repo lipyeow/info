@@ -18,7 +18,7 @@ async function renderSpec(...components: A2UIComponent[]): Promise<HTMLElement> 
   await Promise.all(
     [...container.querySelectorAll('*')]
       .map((el) => (el as Partial<{ updateComplete: Promise<unknown> }>).updateComplete)
-      .filter(Boolean)
+      .filter(Boolean),
   );
   return container;
 }
@@ -58,7 +58,12 @@ describe('A2UIRenderer', () => {
   });
 
   it('renders a Heading at the requested level', async () => {
-    const el = await renderSpec(root('h'), { id: 'h', component: 'Heading', level: 3, text: 'Title' });
+    const el = await renderSpec(root('h'), {
+      id: 'h',
+      component: 'Heading',
+      level: 3,
+      text: 'Title',
+    });
     expect(el.querySelector('h3')?.textContent).toBe('Title');
   });
 
@@ -66,7 +71,7 @@ describe('A2UIRenderer', () => {
     const el = await renderSpec(
       root('r', 's'),
       { id: 'r', component: 'Row', children: [] },
-      { id: 's', component: 'Section', children: [] }
+      { id: 's', component: 'Section', children: [] },
     );
     expect(el.querySelector('.a2ui-column > .header-row')).not.toBeNull();
     expect(el.querySelector('.a2ui-column > .a2ui-section')).not.toBeNull();
@@ -103,7 +108,7 @@ describe('A2UIRenderer', () => {
         ],
       },
       { id: 'p1', component: 'Markdown', content: 'first' },
-      { id: 'p2', component: 'Markdown', content: 'second' }
+      { id: 'p2', component: 'Markdown', content: 'second' },
     );
     const host = el.querySelector('a2ui-tabs-host')!;
     const buttons = [...host.querySelectorAll('.tab-bar button')] as HTMLButtonElement[];
@@ -120,7 +125,7 @@ describe('A2UIRenderer', () => {
 describe('toStyleString', () => {
   it('converts camelCase keys to CSS names', () => {
     expect(toStyleString({ minWidth: '350px', backgroundColor: 'red' })).toBe(
-      'min-width:350px;background-color:red'
+      'min-width:350px;background-color:red',
     );
   });
 

@@ -28,7 +28,7 @@ and has no backend.
 
 ```sh
 nvm use            # pick up the Node version in .nvmrc (nvm install, the first time)
-npm install
+npm install        # also installs the git hooks (see "Code quality" below)
 npm run dev        # http://localhost:5173/info/
 ```
 
@@ -41,13 +41,15 @@ work without them.
 | `npm run dev` | Vite dev server with hot reload |
 | `npm run build` | Type-check with `tsc`, then build to `dist/` |
 | `npm run typecheck` | Type-check only |
+| `npm run lint` | ESLint, then check formatting with Prettier |
+| `npm run format` | Fix formatting with Prettier, then fix what ESLint can |
 | `npm run preview` | Serve `dist/` at `http://localhost:4173/info/` |
 | `npm test` | Unit and spec tests (Vitest), in a few seconds |
 | `npm run test:e2e` | Browser tests and screenshot comparisons (Playwright) against a fresh build |
 | `npm run test:e2e:update` | Re-create the screenshot baselines after an intended visual change |
-| `npm run test:all` | Both of the above |
+| `npm run test:all` | Type-check, lint, then both kinds of tests |
 | `npm run dump-spec` | Print `appSpec` (the flat component list) as JSON |
-| `npm run deploy` | Run all tests, build, then push `dist/` to the `gh-pages` branch |
+| `npm run deploy` | Run `test:all`, build, then push `dist/` to the `gh-pages` branch |
 
 ## Project structure
 
@@ -56,7 +58,9 @@ work without them.
 ├── index.html              Vite entry HTML; loads src/main.ts
 ├── vite.config.ts          base: '/info/' (the GitHub Pages sub-path)
 ├── tsconfig.json
-├── package.json
+├── eslint.config.js        Lint rules (TypeScript, Lit)
+├── .prettierrc.json        Formatting; .prettierignore skips Markdown and public/
+├── package.json            Also holds the git hook and lint-staged settings
 ├── .nvmrc                  Node version (26)
 ├── public/                 Copied unchanged into dist/
 │   ├── data/*.json         Rows for the DataTable components
@@ -80,7 +84,8 @@ work without them.
 │   └── e2e/                Playwright: browser tests and screenshot baselines
 ├── playwright.config.ts
 ├── scripts/
-│   └── dump-spec.ts        Used by `npm run dump-spec`
+│   ├── dump-spec.ts        Used by `npm run dump-spec`
+│   └── git-hook.sh         Runs each git hook with the Node version in .nvmrc
 └── wiki/                   Specs and design docs (start at wiki/README.md)
 ```
 
@@ -154,8 +159,9 @@ Example: add a paragraph under a heading.
   `tsconfig.json`.
 
 **Workflow**:
-- After any change, run `npm test` and `npm run test:e2e`. Both must pass. `npm run build` must
-  pass with no TypeScript errors; it also type-checks the tests.
+- After any change, run `npm run test:all`. It must pass: type-check, lint and every test.
+- Never skip the git hooks (`--no-verify`). If a hook fails, fix the problem.
+- Don't reformat Markdown with Prettier; the docs are wrapped by hand.
 - If a screenshot test fails, look at the diff (see [Testing](#testing)). Update the baselines
   only if the change was intended, and say so in the commit message.
 - When you add a feature, add a test for it: spec or helper logic in `tests/unit/`, page
@@ -165,6 +171,26 @@ Example: add a paragraph under a heading.
 - Don't commit `dist/`, `node_modules/` or generated `appspec.json`. `.gitignore` already
   excludes them.
 - Put new design decisions and specs in `wiki/`, and keep this README brief.
+
+## Code quality
+
+- **Type checking:** `tsc` in `strict` mode, plus `noUnusedLocals`, `noUnusedParameters` and
+  `noFallthroughCasesInSwitch`. It checks `src/`, `tests/`, `scripts/` and the config files.
+- **Linting:** ESLint with the recommended JavaScript, `typescript-eslint` and Lit rules
+  (`eslint.config.js`).
+- **Formatting:** Prettier (`.prettierrc.json`): single quotes, 100-character lines. It formats
+  TypeScript, CSS, HTML and JSON, but not Markdown or `public/`.
+- **Git hooks**, installed by `npm install` (through `simple-git-hooks`):
+
+  | Hook | Runs | Time |
+  |---|---|---|
+  | pre-commit | ESLint `--fix` and Prettier on the staged files only (`lint-staged`) | 1–2 s |
+  | pre-push | `npm run typecheck` and `npm test` | about 5 s |
+
+  The browser tests are too slow for a hook. `npm run deploy` runs them instead.
+  `scripts/git-hook.sh` runs each hook with the Node version in `.nvmrc` (through nvm), because
+  git uses whatever `node` comes first on `PATH`. To install the hooks again after changing them
+  in `package.json`, run `npx simple-git-hooks`.
 
 ## Testing
 
@@ -226,7 +252,7 @@ before you deploy or commit.
 ### 2. Deploy to GitHub Pages
 
 ```sh
-npm run deploy     # run all tests, build, then push dist/ to the gh-pages branch
+npm run deploy     # type-check, lint, run all tests, build, then push dist/ to gh-pages
 ```
 
 Then open <https://lipyeow.github.io/info/> and check it. GitHub Pages usually updates within a

@@ -14,7 +14,7 @@ describe('validateSpec', () => {
       { id: 'root', component: 'Column', children: ['a', 'tabs'] },
       md('a'),
       { id: 'tabs', component: 'Tabs', tabs: [{ title: 'T', child: 'b' }] },
-      md('b')
+      md('b'),
     );
     expect(validateSpec(s)).toEqual([]);
   });
@@ -31,7 +31,7 @@ describe('validateSpec', () => {
   it('reports a missing child, including tab panels', () => {
     const s = spec(
       { id: 'root', component: 'Column', children: ['nope', 'tabs'] },
-      { id: 'tabs', component: 'Tabs', tabs: [{ title: 'T', child: 'gone' }] }
+      { id: 'tabs', component: 'Tabs', tabs: [{ title: 'T', child: 'gone' }] },
     );
     expect(validateSpec(s)).toEqual([
       '"root" refers to missing component "nope"',
@@ -51,18 +51,24 @@ describe('validateSpec', () => {
       { id: 'root', component: 'Column', children: ['x', 'y'] },
       { id: 'x', component: 'Section', children: ['shared'] },
       { id: 'y', component: 'Section', children: ['shared'] },
-      md('shared')
+      md('shared'),
     );
     expect(validateSpec(s)).toEqual(['"shared" has more than one parent ("x" and "y")']);
   });
 
   it('reports a floated image outside a Section', () => {
-    const img = (id: string): A2UIComponent => ({ id, component: 'Image', src: 'x.jpg', alt: 'x', float: 'left' });
+    const img = (id: string): A2UIComponent => ({
+      id,
+      component: 'Image',
+      src: 'x.jpg',
+      alt: 'x',
+      float: 'left',
+    });
     const s = spec(
       { id: 'root', component: 'Column', children: ['bad', 'sec'] },
       img('bad'),
       { id: 'sec', component: 'Section', children: ['good'] },
-      img('good')
+      img('good'),
     );
     expect(validateSpec(s)).toEqual([
       'Floated image "bad" is in a Column; put it in a Section, or floats won\'t work',
@@ -82,15 +88,17 @@ describe('validateSpec', () => {
           { title: 'A', field: 'a', defaultGroupOrder: 0 },
           { title: 'B', field: 'b', defaultGroupOrder: 1 },
         ],
-      }
+      },
     );
-    expect(validateSpec(s)).toEqual(['"t" groups by 2 columns; only one grouping column is supported']);
+    expect(validateSpec(s)).toEqual([
+      '"t" groups by 2 columns; only one grouping column is supported',
+    ]);
   });
 
   it('reports cycles', () => {
     const s = spec(
       { id: 'root', component: 'Column', children: ['loop'] },
-      { id: 'loop', component: 'Section', children: ['root'] }
+      { id: 'loop', component: 'Section', children: ['root'] },
     );
     expect(validateSpec(s)).toEqual(['Cycle: root → loop → root']);
   });

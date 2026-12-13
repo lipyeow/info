@@ -130,7 +130,13 @@ at the **University of Hawaii at Manoa**. I left academia in 2019 and continued 
       {
         id: 'tab-panel-1',
         component: 'Column',
-        children: ['edu-intro', 'edu-students-heading', 'edu-students', 'edu-courses-heading', 'edu-teaching'],
+        children: [
+          'edu-intro',
+          'edu-students-heading',
+          'edu-students',
+          'edu-courses-heading',
+          'edu-teaching',
+        ],
       },
       {
         id: 'edu-intro',
@@ -197,7 +203,13 @@ at the **University of Hawaii at Manoa**. I left academia in 2019 and continued 
       {
         id: 'tab-panel-2',
         component: 'Column',
-        children: ['swe-intro', 'swe-patents-heading', 'swe-patents-list', 'swe-projects-heading', 'swe-projects'],
+        children: [
+          'swe-intro',
+          'swe-patents-heading',
+          'swe-patents-list',
+          'swe-projects-heading',
+          'swe-projects',
+        ],
       },
       {
         id: 'swe-intro',
@@ -285,7 +297,8 @@ In Honolulu, I briefly dabbled in edge and blunt weapons while studying **Kalis 
         width: '500px',
         margin: '0 1em 1em 0',
         border: '1',
-        caption: '<i>Photo: Kuala Lumpur, Malaysia, 2010. Starting bottom left: Kelley, Lipyeow, Ion, Sigong Chin Lik Keong, Hsin, Andy, Johnny.</i>',
+        caption:
+          '<i>Photo: Kuala Lumpur, Malaysia, 2010. Starting bottom left: Kelley, Lipyeow, Ion, Sigong Chin Lik Keong, Hsin, Andy, Johnny.</i>',
       },
       {
         id: 'ma-ilc-heading',
@@ -345,7 +358,8 @@ I have taught I Liq Chuan since 2007: in New York (2007-2009), in Honolulu (2009
         width: '500px',
         margin: '1em 1em 1em 0',
         border: '1',
-        caption: '<i>Photo: Durham, NC, 2001. Starting middle row left: Johnny, Genevieve, Jay, CP Ong, GM Zhu Tian Cai, Lipyeow, and Olivia.</i>',
+        caption:
+          '<i>Photo: Durham, NC, 2001. Starting middle row left: Johnny, Genevieve, Jay, CP Ong, GM Zhu Tian Cai, Lipyeow, and Olivia.</i>',
       },
       {
         id: 'ma-taiji-heading',

@@ -33,7 +33,7 @@ export class A2UITabsHost extends LitElement {
             >
               ${tab.title}
             </button>
-          `
+          `,
         )}
       </div>
       ${this.tabSpec.map(
@@ -41,7 +41,7 @@ export class A2UITabsHost extends LitElement {
           <div class="tab-panel ${this._activeTab === idx ? 'active' : ''}">
             ${this.renderer.renderChildById(tab.child)}
           </div>
-        `
+        `,
       )}
     `;
   }

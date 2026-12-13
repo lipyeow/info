@@ -160,7 +160,9 @@ export class DataTable extends LitElement {
     });
   }
 
-  private _handleSortingChange = (updaterOrValue: SortingState | ((old: SortingState) => SortingState)) => {
+  private _handleSortingChange = (
+    updaterOrValue: SortingState | ((old: SortingState) => SortingState),
+  ) => {
     if (typeof updaterOrValue === 'function') {
       this._sorting = updaterOrValue(this._sorting);
     } else {
@@ -188,10 +190,8 @@ export class DataTable extends LitElement {
       fields.map((f) => {
         const val = record[f];
         const str = String(val ?? '');
-        return /[",\r\n]/.test(str)
-          ? `"${str.replace(/"/g, '""')}"`
-          : str;
-      })
+        return /[",\r\n]/.test(str) ? `"${str.replace(/"/g, '""')}"` : str;
+      }),
     );
 
     const csv = [headers.join(','), ...rows.map((r) => r.join(','))].join('\n');
@@ -250,20 +250,24 @@ export class DataTable extends LitElement {
         <div class="data-table-toolbar">
           <div class="data-table-title">${unsafeHTML(this.label)}</div>
           <div class="data-table-toolbar-right">
-            ${this.options.search
-              ? html`<input
-                  class="data-table-search"
-                  type="text"
-                  placeholder="Search..."
-                  .value=${this._globalFilter}
-                  @input=${this._handleSearchInput}
-                />`
-              : nothing}
-            ${this.options.exportButton
-              ? html`<button class="data-table-export" @click=${this._exportCsv}>
-                  Export CSV
-                </button>`
-              : nothing}
+            ${
+              this.options.search
+                ? html`<input
+                    class="data-table-search"
+                    type="text"
+                    placeholder="Search..."
+                    .value=${this._globalFilter}
+                    @input=${this._handleSearchInput}
+                  />`
+                : nothing
+            }
+            ${
+              this.options.exportButton
+                ? html`<button class="data-table-export" @click=${this._exportCsv}>
+                    Export CSV
+                  </button>`
+                : nothing
+            }
           </div>
         </div>
 
@@ -282,20 +286,22 @@ export class DataTable extends LitElement {
                           @click=${header.column.getToggleSortingHandler()}
                           style="cursor: ${header.column.getCanSort() ? 'pointer' : 'default'}"
                         >
-                          ${header.isPlaceholder
-                            ? null
-                            : html`${flexRender(header.column.columnDef.header, header.getContext())}${
-                                header.column.getIsSorted() === 'asc'
-                                  ? html`<span class="sort-indicator">\u25B2</span>`
-                                  : header.column.getIsSorted() === 'desc'
-                                    ? html`<span class="sort-indicator">\u25BC</span>`
-                                    : nothing
-                              }`}
+                          ${
+                            header.isPlaceholder
+                              ? null
+                              : html`${flexRender(header.column.columnDef.header, header.getContext())}${
+                                  header.column.getIsSorted() === 'asc'
+                                    ? html`<span class="sort-indicator">▲</span>`
+                                    : header.column.getIsSorted() === 'desc'
+                                      ? html`<span class="sort-indicator">▼</span>`
+                                      : nothing
+                                }`
+                          }
                         </th>
-                      `
+                      `,
                     )}
                   </tr>
-                `
+                `,
               )}
             </thead>
             <tbody>
@@ -310,35 +316,43 @@ export class DataTable extends LitElement {
                     return html`
                       <tr class="group-header" @click=${() => this._toggleGroup(row.id)}>
                         <td colspan="${columns.length}">
-                          ${row.getIsExpanded() ? '\u25BC' : '\u25B6'}
-                          ${String(groupValue)} (${row.subRows.length})
+                          ${row.getIsExpanded() ? '\u25BC' : '\u25B6'} ${String(groupValue)}
+                          (${row.subRows.length})
                         </td>
                       </tr>
-                      ${row.getIsExpanded()
-                        ? row.subRows.map(
-                            (subRow) => html`
-                              <tr>
-                                ${subRow.getVisibleCells().map((cell) => {
-                                  const meta = cell.column.columnDef.meta as { cellStyle?: Record<string, string> } | undefined;
-                                  const style = toStyleString(meta?.cellStyle);
-                                  return html`<td style="${style}">${flexRender(cell.column.columnDef.cell, cell.getContext())}</td>`;
-                                })}
-                              </tr>
-                            `
-                          )
-                        : nothing}
+                      ${
+                        row.getIsExpanded()
+                          ? row.subRows.map(
+                              (subRow) => html`
+                                <tr>
+                                  ${subRow.getVisibleCells().map((cell) => {
+                                    const meta = cell.column.columnDef.meta as
+                                      { cellStyle?: Record<string, string> } | undefined;
+                                    const style = toStyleString(meta?.cellStyle);
+                                    return html`<td style="${style}">
+                                      ${flexRender(cell.column.columnDef.cell, cell.getContext())}
+                                    </td>`;
+                                  })}
+                                </tr>
+                              `,
+                            )
+                          : nothing
+                      }
                     `;
                   }
                   return html`
                     <tr>
                       ${row.getVisibleCells().map((cell) => {
-                        const meta = cell.column.columnDef.meta as { cellStyle?: Record<string, string> } | undefined;
+                        const meta = cell.column.columnDef.meta as
+                          { cellStyle?: Record<string, string> } | undefined;
                         const style = toStyleString(meta?.cellStyle);
-                        return html`<td style="${style}">${flexRender(cell.column.columnDef.cell, cell.getContext())}</td>`;
+                        return html`<td style="${style}">
+                          ${flexRender(cell.column.columnDef.cell, cell.getContext())}
+                        </td>`;
                       })}
                     </tr>
                   `;
-                }
+                },
               )}
             </tbody>
           </table>
