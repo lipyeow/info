@@ -3,11 +3,10 @@
 //
 // After an intended visual change, update the baselines and review them before committing:
 //   npm run test:e2e:update
+import { tabs } from '../spec-helpers.js';
 import { expect, openSite, openTab, test } from './fixtures.js';
 
-const TABS = ['Computer Scientist', 'Educator', 'Software Engineer', 'Martial Artist', 'Chat UI'];
-
-for (const tab of TABS) {
+for (const { title: tab } of tabs) {
   test(`${tab} tab looks the same`, async ({ page }) => {
     await openSite(page);
     await openTab(page, tab);

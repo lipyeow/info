@@ -6,30 +6,13 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { basename, join } from 'node:path';
 import { appSpec } from '../../src/app-spec.js';
 import { checkTableFields, validateSpec } from '../../src/a2ui/validate.js';
-import type { DataTableComponent } from '../../src/a2ui/types.js';
+import { components, dataTables as tables, rowsOf } from '../spec-helpers.js';
 
 const DATA_DIR = join(import.meta.dirname, '../../public/data');
-const components = appSpec.updateComponents.components;
-const tables = components.filter((c): c is DataTableComponent => c.component === 'DataTable');
-
-function loadRows(dataUrl: string): Record<string, unknown>[] {
-  return JSON.parse(readFileSync(join(DATA_DIR, basename(dataUrl)), 'utf8'));
-}
 
 describe('app spec', () => {
   it('has no structural problems', () => {
     expect(validateSpec(appSpec)).toEqual([]);
-  });
-
-  it('has the expected tabs', () => {
-    const tabs = components.find((c) => c.component === 'Tabs');
-    expect(tabs && 'tabs' in tabs && tabs.tabs.map((t) => t.title)).toEqual([
-      'Computer Scientist',
-      'Educator',
-      'Software Engineer',
-      'Martial Artist',
-      'Chat UI',
-    ]);
   });
 
   it('gives every image alt text or a caption', () => {
@@ -50,7 +33,7 @@ describe('data tables', () => {
 
   it.each(tables.map((t) => [t.id, t] as const))('%s columns match its data keys', (_, t) => {
     const fields = t.colspecs.map((c) => c.field);
-    expect(checkTableFields(t.id, fields, loadRows(t.dataUrl))).toEqual([]);
+    expect(checkTableFields(t.id, fields, rowsOf(t))).toEqual([]);
   });
 });
 

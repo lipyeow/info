@@ -1,4 +1,6 @@
 // Phone-sized layout checks (runs in the "phone" project: Pixel 7 viewport).
+// Tabs and images are read from the spec (tests/spec-helpers.ts).
+import { ofType, tabs } from '../spec-helpers.js';
 import { expect, openSite, openTab, test } from './fixtures.js';
 
 test.beforeEach(async ({ page }) => {
@@ -6,12 +8,12 @@ test.beforeEach(async ({ page }) => {
 });
 
 test('the page never scrolls sideways', async ({ page }) => {
-  for (const tab of ['Computer Scientist', 'Educator', 'Software Engineer', 'Martial Artist', 'Chat UI']) {
-    await openTab(page, tab);
+  for (const { title } of tabs) {
+    await openTab(page, title);
     const overflow = await page.evaluate(
       () => document.documentElement.scrollWidth - document.documentElement.clientWidth
     );
-    expect(overflow, `horizontal overflow on ${tab}`).toBeLessThanOrEqual(0);
+    expect(overflow, `horizontal overflow on ${title}`).toBeLessThanOrEqual(0);
   }
 });
 
@@ -25,10 +27,15 @@ test('the header stacks, with a small centered portrait', async ({ page }) => {
   expect(name.y).toBeGreaterThan(box.y + box.height);
 });
 
-test('other images fill the width', async ({ page }) => {
-  const panel = await openTab(page, 'Martial Artist');
+test('images in the tabs fill the width', async ({ page }) => {
   const width = (await page.locator('#app').evaluate((el) => el.clientWidth)) - 16; // #app padding
-  for (const img of await panel.locator('img').all()) {
-    expect(Math.round((await img.boundingBox())!.width)).toBe(width);
+  for (const { title, panelId } of tabs) {
+    const images = ofType(panelId, 'Image');
+    if (images.length === 0) continue;
+    const panel = await openTab(page, title);
+    for (const image of images) {
+      const box = (await panel.locator(`img[src="${image.src}"]`).boundingBox())!;
+      expect(Math.round(box.width), `${image.id} on ${title}`).toBe(width);
+    }
   }
 });

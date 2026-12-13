@@ -1,158 +1,198 @@
 // Desktop browser tests: header, tabs, tables and the chatbot.
-// Expected values are computed from src/app-spec.ts and public/data, so the tests
-// keep passing when content changes, but fail when the page stops showing it.
+//
+// Every expected value is read from src/app-spec.ts and public/data (see tests/spec-helpers.ts),
+// so content edits need no test changes. The tests fail only when the page stops showing what
+// the spec says. Facts that must never change by accident are in content-contract.spec.ts.
 import { readFileSync } from 'node:fs';
-import { basename, join } from 'node:path';
-import { appSpec } from '../../src/app-spec.js';
-import type { DataTableComponent, TabsComponent } from '../../src/a2ui/types.js';
+import type { Page } from '@playwright/test';
+import type { DataTableComponent, RichContentComponent } from '../../src/a2ui/types.js';
+import {
+  component,
+  dataTables,
+  displayedColumns,
+  headings,
+  markdowns,
+  ofType,
+  rowsOf,
+  searchMatches,
+  searchTermFor,
+  tabOf,
+  tabs,
+} from '../spec-helpers.js';
 import { expect, openSite, openTab, test } from './fixtures.js';
 
-const components = appSpec.updateComponents.components;
-const tabs = (components.find((c) => c.component === 'Tabs') as TabsComponent).tabs;
-const table = (id: string) => components.find((c) => c.id === id) as DataTableComponent;
-const rowsOf = (t: DataTableComponent): Record<string, unknown>[] =>
-  JSON.parse(readFileSync(join(import.meta.dirname, '../../public/data', basename(t.dataUrl)), 'utf8'));
+const records = (n: number) => `${n} record${n === 1 ? '' : 's'}`;
+const plain = (html: string) => html.replace(/<[^>]*>/g, '').trim();
 
 test.beforeEach(async ({ page }) => {
   await openSite(page);
 });
 
 test.describe('header', () => {
-  test('shows the name, photo and contact links', async ({ page }) => {
-    const header = page.locator('.header-row');
-    await expect(header.locator('h1')).toContainText('Lipyeow Lim');
-    const photo = header.locator('img');
-    await expect(photo).toHaveAttribute('alt', /.+/);
-    expect(await photo.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(0);
-    await expect(header.getByRole('link', { name: /Résumé/ })).toHaveAttribute('href', /resume\.pdf$/);
-    await expect(header.getByRole('link', { name: /linkedin/ })).toBeVisible();
+  test('shows the bio text and links from the spec', async ({ page }) => {
+    const bio = component<RichContentComponent>('header-bio').htmlContent;
+    const rendered = page.locator('.header-row rich-content');
+    const expected = await page.evaluate((html) => {
+      const div = document.createElement('div');
+      div.innerHTML = html;
+      return {
+        text: div.textContent!.replace(/\s+/g, ' ').trim(),
+        links: [...div.querySelectorAll('a')].map((a) => a.getAttribute('href')),
+      };
+    }, bio);
+    expect((await rendered.textContent())!.replace(/\s+/g, ' ').trim()).toBe(expected.text);
+    expect(await rendered.locator('a').evaluateAll((as) => as.map((a) => a.getAttribute('href')))).toEqual(
+      expected.links
+    );
+  });
+
+  test('shows the photo from the spec, loaded', async ({ page }) => {
+    const [photo] = ofType('header', 'Image');
+    const img = page.locator('.header-row img');
+    await expect(img).toHaveAttribute('src', photo.src);
+    expect(await img.evaluate((i: HTMLImageElement) => i.naturalWidth)).toBeGreaterThan(0);
   });
 });
 
 test.describe('tabs', () => {
-  test('lists every tab from the spec, with the first one active', async ({ page }) => {
+  test('match the spec, with the first one active', async ({ page }) => {
     await expect(page.locator('.tab-bar button')).toHaveText(tabs.map((t) => t.title));
     await expect(page.locator('.tab-bar button.active')).toHaveText(tabs[0].title);
   });
 
-  const expectedHeadings: Record<string, string[]> = {
-    'Computer Scientist': ['Education', 'Publications'],
-    Educator: ['Student Advisees', 'Courses'],
-    'Software Engineer': ['Patents', 'Projects'],
-    'Martial Artist': ['I Liq Chuan', 'Kalis Illustrissimo', 'Chen Style Taijiquan'],
-  };
-  for (const [title, headings] of Object.entries(expectedHeadings)) {
-    test(`${title} tab shows its sections`, async ({ page }) => {
+  for (const { title, panelId } of tabs) {
+    test(`${title}: shows its headings, text, images and tables`, async ({ page }) => {
       const panel = await openTab(page, title);
       await expect(page.locator('.tab-bar button.active')).toHaveText(title);
-      for (const h of headings) await expect(panel.locator('h2', { hasText: h })).toBeVisible();
       await expect(page.locator('.tab-panel:visible')).toHaveCount(1);
+
+      for (const h of ofType(panelId, 'Heading')) {
+        await expect(panel.locator(`h${h.level}`, { hasText: plain(h.text) })).toBeVisible();
+      }
+      await expect(panel.locator('.a2ui-markdown')).toHaveCount(ofType(panelId, 'Markdown').length);
+      await expect(panel.locator('data-table')).toHaveCount(ofType(panelId, 'DataTable').length);
+
+      for (const image of ofType(panelId, 'Image')) {
+        const img = panel.locator(`img[src="${image.src}"]`);
+        await expect(img).toBeVisible();
+        await expect.poll(() => img.evaluate((i: HTMLImageElement) => i.naturalWidth)).toBeGreaterThan(0);
+      }
     });
   }
-
-  test('Martial Artist images load', async ({ page }) => {
-    const panel = await openTab(page, 'Martial Artist');
-    const imgs = panel.locator('img');
-    await expect(imgs).toHaveCount(3);
-    for (const img of await imgs.all()) {
-      await expect.poll(() => img.evaluate((i: HTMLImageElement) => i.naturalWidth)).toBeGreaterThan(0);
-    }
-  });
 });
 
 test.describe('tables', () => {
-  const tables = [
-    { id: 'cs-pubs', tab: 'Computer Scientist' },
-    { id: 'edu-students', tab: 'Educator' },
-    { id: 'edu-teaching', tab: 'Educator' },
-    { id: 'swe-projects', tab: 'Software Engineer' },
-  ];
-  const tableIndex = (id: string) =>
-    components.filter((c) => c.component === 'DataTable').findIndex((c) => c.id === id);
-  const locate = (page: import('@playwright/test').Page, id: string) =>
-    page.locator('data-table').nth(tableIndex(id));
-
-  for (const { id, tab } of tables) {
-    test(`${id} shows every row once, with the spec's columns`, async ({ page }) => {
-      await openTab(page, tab);
-      const t = table(id);
-      const rows = rowsOf(t);
-      const el = locate(page, id);
-      const headers = (await el.locator('thead th').allTextContents()).map((h) => h.replace(/[▲▼]/g, '').trim());
-      // Grouped columns move to the front (TanStack's default), in group order.
-      const grouped = t.options.grouping
-        ? t.colspecs
-            .filter((c) => c.defaultGroupOrder !== undefined)
-            .sort((a, b) => a.defaultGroupOrder! - b.defaultGroupOrder!)
-        : [];
-      const rest = t.colspecs.filter((c) => !grouped.includes(c));
-      expect(headers).toEqual([...grouped, ...rest].map((c) => c.title));
-      await expect(el.locator('tbody tr:not(.group-header)')).toHaveCount(rows.length);
-      await expect(el.locator('.data-table-footer')).toHaveText(`${rows.length} records`);
-    });
+  // The table's element on the page: the nth <data-table> within its tab.
+  async function openTable(page: Page, t: DataTableComponent) {
+    const title = tabOf(t.id);
+    const panel = await openTab(page, title);
+    const panelId = tabs.find((x) => x.title === title)!.panelId;
+    const index = ofType(panelId, 'DataTable').findIndex((c) => c.id === t.id);
+    const el = panel.locator('data-table').nth(index);
+    await expect(el.locator('.data-table-footer')).toBeVisible();
+    return el;
   }
 
-  test('publications start sorted newest first, and a header click reverses it', async ({ page }) => {
-    const el = locate(page, 'cs-pubs');
-    const years = async () =>
-      (await el.locator('tbody tr td:first-child').allTextContents()).map(Number);
-    const desc = await years();
-    expect(desc).toEqual([...desc].sort((a, b) => b - a));
-    await el.locator('thead th', { hasText: 'Year' }).click();
-    const asc = await years();
-    expect(asc).toEqual([...asc].sort((a, b) => a - b));
-  });
+  for (const t of dataTables) {
+    test.describe(t.id, () => {
+      test('shows every row once, with the spec’s columns', async ({ page }) => {
+        const el = await openTable(page, t);
+        const rows = rowsOf(t);
+        const shown = (await el.locator('thead th').allTextContents()).map((h) => h.replace(/[▲▼]/g, '').trim());
+        expect(shown).toEqual(displayedColumns(t).map((c) => c.title));
+        await expect(el.locator('tbody tr:not(.group-header)')).toHaveCount(rows.length);
+        await expect(el.locator('.data-table-footer')).toHaveText(records(rows.length));
+      });
 
-  test('search filters rows across columns, case-insensitively', async ({ page }) => {
-    const t = table('cs-pubs');
-    const fields = t.colspecs.map((c) => c.field);
-    const expected = rowsOf(t).filter((r) =>
-      fields.some((f) => String(r[f] ?? '').toLowerCase().includes('vldb'))
-    ).length;
-    expect(expected).toBeGreaterThan(0);
+      const sortCol = t.colspecs.find((c) => c.defaultSort);
+      if (sortCol) {
+        test(`starts sorted by ${sortCol.title}, and a header click reverses it`, async ({ page }) => {
+          const el = await openTable(page, t);
+          const header = el.locator('thead th', { hasText: sortCol.title });
+          await expect(header.locator('.sort-indicator')).toHaveText(sortCol.defaultSort === 'desc' ? '▼' : '▲');
 
-    const el = locate(page, 'cs-pubs');
-    await el.locator('.data-table-search').fill('VLDB');
-    await expect(el.locator('tbody tr')).toHaveCount(expected);
-    await expect(el.locator('.data-table-footer')).toHaveText(`${expected} record${expected === 1 ? '' : 's'}`);
-    await el.locator('.data-table-search').fill('');
-    await expect(el.locator('tbody tr')).toHaveCount(rowsOf(t).length);
-  });
+          // Check the order directly when the values are numbers and the table isn't grouped.
+          const numeric = rowsOf(t).every((r) => typeof r[sortCol.field] === 'number');
+          const column = displayedColumns(t).indexOf(sortCol) + 1;
+          const values = async () =>
+            (await el.locator(`tbody tr:not(.group-header) td:nth-child(${column})`).allTextContents()).map(Number);
+          const sorted = (v: number[], desc: boolean) =>
+            [...v].sort((a, b) => (desc ? b - a : a - b));
+          if (numeric && !t.options.grouping) {
+            const v = await values();
+            expect(v).toEqual(sorted(v, sortCol.defaultSort === 'desc'));
+          }
 
-  test('courses are grouped by title and groups collapse on click', async ({ page }) => {
-    await openTab(page, 'Educator');
-    const rows = rowsOf(table('edu-teaching'));
-    const titles = new Set(rows.map((r) => r.title));
-    const el = locate(page, 'edu-teaching');
-    const groups = el.locator('tbody tr.group-header');
-    await expect(groups).toHaveCount(titles.size);
+          await header.click();
+          await expect(header.locator('.sort-indicator')).toHaveText(sortCol.defaultSort === 'desc' ? '▲' : '▼');
+          if (numeric && !t.options.grouping) {
+            const v = await values();
+            expect(v).toEqual(sorted(v, sortCol.defaultSort !== 'desc'));
+          }
+        });
+      }
 
-    const first = groups.first();
-    const size = Number((await first.textContent())!.match(/\((\d+)\)/)![1]);
-    await first.click();
-    await expect(el.locator('tbody tr:not(.group-header)')).toHaveCount(rows.length - size);
-  });
+      const term = t.options.search ? searchTermFor(t) : undefined;
+      if (term) {
+        test('search filters rows across columns, case-insensitively', async ({ page }) => {
+          const el = await openTable(page, t);
+          const expected = searchMatches(t, term);
+          await el.locator('.data-table-search').fill(term.toUpperCase());
+          await expect(el.locator('tbody tr:not(.group-header)')).toHaveCount(expected);
+          await expect(el.locator('.data-table-footer')).toHaveText(records(expected));
+          await el.locator('.data-table-search').fill('');
+          await expect(el.locator('tbody tr:not(.group-header)')).toHaveCount(rowsOf(t).length);
+        });
+      }
 
-  test('link columns point at the right URLs', async ({ page }) => {
-    const el = locate(page, 'cs-pubs');
-    const prefix = table('cs-pubs').colspecs.find((c) => c.field === 'pdf')!.link!.prefix!;
-    const hrefs = await el.locator('tbody a').evaluateAll((as) => as.map((a) => a.getAttribute('href')));
-    expect(hrefs.length).toBe(rowsOf(table('cs-pubs')).filter((r) => r.pdf).length);
-    for (const href of hrefs) expect(href!.startsWith(prefix)).toBe(true);
-  });
+      const groupCol = t.options.grouping
+        ? displayedColumns(t).find((c) => c.defaultGroupOrder !== undefined)
+        : undefined;
+      if (groupCol) {
+        test(`groups rows by ${groupCol.title}, and groups collapse on click`, async ({ page }) => {
+          const el = await openTable(page, t);
+          const rows = rowsOf(t);
+          const groups = el.locator('tbody tr.group-header');
+          await expect(groups).toHaveCount(new Set(rows.map((r) => r[groupCol.field])).size);
 
-  test('Export CSV downloads every row with the column titles', async ({ page }) => {
-    const t = table('cs-pubs');
-    const el = locate(page, 'cs-pubs');
-    const [download] = await Promise.all([
-      page.waitForEvent('download'),
-      el.locator('.data-table-export').click(),
-    ]);
-    expect(download.suggestedFilename()).toBe('export.csv');
-    const csv = readFileSync((await download.path())!, 'utf8').split('\n');
-    expect(csv[0]).toBe(t.colspecs.map((c) => c.title).join(','));
-    expect(csv.length).toBe(rowsOf(t).length + 1);
-  });
+          const first = groups.first();
+          const size = Number((await first.textContent())!.match(/\((\d+)\)/)![1]);
+          await first.click();
+          await expect(el.locator('tbody tr:not(.group-header)')).toHaveCount(rows.length - size);
+        });
+      }
+
+      for (const linkCol of t.colspecs.filter((c) => c.link)) {
+        test(`${linkCol.title} cells link to their URLs`, async ({ page }) => {
+          const el = await openTable(page, t);
+          const column = displayedColumns(t).indexOf(linkCol) + 1;
+          const hrefs = await el
+            .locator(`tbody tr:not(.group-header) td:nth-child(${column}) a`)
+            .evaluateAll((as) => as.map((a) => a.getAttribute('href')));
+          const prefix = linkCol.link!.prefix ?? '';
+          const expected = rowsOf(t)
+            .map((r) => r[linkCol.field])
+            .filter(Boolean)
+            .map((v) => prefix + v);
+          expect([...hrefs].sort()).toEqual([...expected].sort());
+        });
+      }
+
+      if (t.options.exportButton) {
+        test('Export CSV downloads every row with the column titles', async ({ page }) => {
+          const el = await openTable(page, t);
+          const [download] = await Promise.all([
+            page.waitForEvent('download'),
+            el.locator('.data-table-export').click(),
+          ]);
+          expect(download.suggestedFilename()).toBe('export.csv');
+          const csv = readFileSync((await download.path())!, 'utf8').split('\n');
+          expect(csv[0]).toBe(t.colspecs.map((c) => c.title).join(','));
+          expect(csv.length).toBe(rowsOf(t).length + 1);
+        });
+      }
+    });
+  }
 });
 
 test.describe('chatbot', () => {
@@ -160,7 +200,7 @@ test.describe('chatbot', () => {
 
   // Answers chat requests like an OpenAI-compatible endpoint, streaming the reply
   // in two chunks. Records each request so the test can check what was sent.
-  async function fakeEndpoint(page: import('@playwright/test').Page, status = 200) {
+  async function fakeEndpoint(page: Page, status = 200) {
     const requests: { headers: Record<string, string>; body: any }[] = [];
     const cors = {
       'access-control-allow-origin': '*',
@@ -183,8 +223,8 @@ test.describe('chatbot', () => {
     return requests;
   }
 
-  async function connect(page: import('@playwright/test').Page) {
-    const panel = await openTab(page, 'Chat UI');
+  async function connect(page: Page) {
+    const panel = await openTab(page, tabOf(ofType('root', 'Chat')[0].id));
     await panel.getByPlaceholder('https://api.openai.com/v1/chat/completions').fill(ENDPOINT + '/');
     await panel.getByPlaceholder('gpt-4o-mini').fill('test-model');
     await panel.getByPlaceholder('sk-...').fill('sk-test-key');
@@ -209,12 +249,13 @@ test.describe('chatbot', () => {
     expect(body.model).toBe('test-model');
     expect(body.stream).toBe(true);
     expect(body.messages.at(-1)).toEqual({ role: 'user', content: 'Where did he do his PhD?' });
+
+    // The system prompt carries all of the site's text and data.
     const system = body.messages[0];
     expect(system.role).toBe('system');
-    expect(system.content).toContain('Online Methods for Database Optimization');
-    for (const t of components.filter((c) => c.component === 'DataTable') as DataTableComponent[]) {
-      expect(system.content).toContain(`Data from ${t.dataUrl}`);
-    }
+    for (const h of headings) expect(system.content).toContain(`## ${h.text}`);
+    for (const m of markdowns) expect(system.content).toContain(m.content);
+    for (const t of dataTables) expect(system.content).toContain(`Data from ${t.dataUrl}`);
   });
 
   test('keeps settings in sessionStorage until Disconnect', async ({ page }) => {
