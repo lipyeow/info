@@ -21,7 +21,7 @@ and has no backend.
 | Node | 26 (LTS), pinned in `.nvmrc` and required by `engines` in `package.json`. Run `nvm use` (or `nvm install` the first time). |
 | Page content | `src/app-spec.ts` |
 | Table data | `public/data/*.json` |
-| Verify a change | `npm run build` (runs `tsc` then `vite build`). There is no automated test suite. |
+| Verify a change | `npm test` (fast unit and spec checks), then `npm run test:e2e` (browser tests). See [Testing](#testing). |
 | Deploy | `npm run deploy` updates the live site. See [Deployment](#deployment). |
 
 ## Getting started
@@ -42,8 +42,12 @@ work without them.
 | `npm run build` | Type-check with `tsc`, then build to `dist/` |
 | `npm run typecheck` | Type-check only |
 | `npm run preview` | Serve `dist/` at `http://localhost:4173/info/` |
+| `npm test` | Unit and spec tests (Vitest), in a few seconds |
+| `npm run test:e2e` | Browser tests and screenshot comparisons (Playwright) against a fresh build |
+| `npm run test:e2e:update` | Re-create the screenshot baselines after an intended visual change |
+| `npm run test:all` | Both of the above |
 | `npm run dump-spec` | Print `appSpec` (the flat component list) as JSON |
-| `npm run deploy` | Build, then push `dist/` to the `gh-pages` branch |
+| `npm run deploy` | Run all tests, build, then push `dist/` to the `gh-pages` branch |
 
 ## Project structure
 
@@ -70,6 +74,10 @@ work without them.
 │   │   ├── rich-content.ts <rich-content>: raw HTML
 │   │   └── chat.ts         <a2ui-chat>: the chatbot; the visitor brings their own LLM key
 │   └── styles/             global.css, data-table.css, chat.css
+├── tests/
+│   ├── unit/               Vitest: spec checks, renderer, helpers
+│   └── e2e/                Playwright: browser tests and screenshot baselines
+├── playwright.config.ts
 ├── scripts/
 │   └── dump-spec.ts        Used by `npm run dump-spec` (not type-checked by the build)
 └── wiki/                   Specs and design docs (start at wiki/README.md)
@@ -117,13 +125,14 @@ Example: add a paragraph under a heading.
 
 ## Working in this repo (rules for coding agents)
 
-**Spec rules**. The compiler can't check these, so check them yourself:
+**Spec rules**. The compiler can't check these; `npm test` does (`src/a2ui/validate.ts`):
 - Every `id` must be unique. A duplicate silently replaces the earlier component.
 - Every `id` listed in `children` or `tabs[].child` must exist. A missing `id` does not fail the
   build. Instead the page shows `Error: component "<id>" not found`. An unknown `component` type
   shows `Unknown component: <type>` in the same way.
-- A component that no parent refers to is not shown on the page, but the chatbot still reads its
-  text (and fetches its data, for a `DataTable`).
+- Every component must be reachable from `root`, through exactly one parent. A component that
+  nothing refers to is not shown on the page, but the chatbot still reads its text (and fetches
+  its data, for a `DataTable`).
 - A floated `Image` must be inside a `Section`, not a `Column`, because flexbox ignores floats.
 - `DataTable.colspecs[].field` must match the keys in its JSON file.
 
@@ -142,14 +151,34 @@ Example: add a paragraph under a heading.
   `tsconfig.json`.
 
 **Workflow**:
-- After any change, run `npm run build`. It must pass with no TypeScript errors.
-- For visual changes, run `npm run preview` and go through the checklist in
-  [Test locally](#1-test-locally-preview) for the tabs you touched.
+- After any change, run `npm test` and `npm run test:e2e`. Both must pass. `npm run build` must
+  pass with no TypeScript errors; it also type-checks the tests.
+- If a screenshot test fails, look at the diff (see [Testing](#testing)). Update the baselines
+  only if the change was intended, and say so in the commit message.
+- When you add a feature, add a test for it: spec or helper logic in `tests/unit/`, page
+  behavior in `tests/e2e/site.spec.ts`.
 - Don't run `npm run deploy` or push to `gh-pages` unless asked, because that updates the
   public site.
 - Don't commit `dist/`, `node_modules/` or generated `appspec.json`. `.gitignore` already
   excludes them.
 - Put new design decisions and specs in `wiki/`, and keep this README brief.
+
+## Testing
+
+| Layer | Tool | Where | What it covers |
+|---|---|---|---|
+| Spec checks | Vitest | `tests/unit/spec.test.ts` | The real spec: unique ids, valid references, every component reachable, table columns match their JSON keys, images have alt text or captions, data files are well-formed |
+| Unit tests | Vitest + happy-dom | `tests/unit/*.test.ts` | The spec checker itself, the renderer (every component type, error cases, tab switching), helpers |
+| Browser tests | Playwright | `tests/e2e/site.spec.ts`, `phone.spec.ts` | Header, tabs, tables (row counts, sorting, search, grouping, links, CSV export), the chatbot against a fake endpoint, phone layout |
+| Screenshots | Playwright | `tests/e2e/visual.spec.ts` | Every tab, desktop and phone, compared with baselines in `tests/e2e/__screenshots__/` |
+
+The browser tests never use the network. Requests to the live site are answered from local
+files, so tables read `public/data/`. Google Fonts is stubbed, so screenshots use the system
+font. Details are in [`wiki/testing.md`](wiki/testing.md).
+
+**When a screenshot test fails:** Playwright saves the expected image, the actual image and a
+diff in `test-results/`. If the change is intended, run `npm run test:e2e:update` and review the
+new baselines before committing them.
 
 ## Deployment
 
@@ -159,11 +188,14 @@ Always test with a local preview first, then deploy to GitHub Pages.
 
 ```sh
 nvm use
-npm run build      # type-check and build into dist/; it must finish with no errors
+npm run test:all   # unit, spec and browser tests; must all pass
+npm run build      # type-check and build into dist/
 npm run preview    # serve dist/ at http://localhost:4173/info/
 ```
 
-The preview serves the same files that will be deployed, under the same `/info/` path. Check:
+The tests cover most of the list below automatically. The preview serves the same files that
+will be deployed, under the same `/info/` path. Do a final look, especially at anything the tests
+can't judge, such as whether a design change looks right:
 
 - [ ] The header shows the photo on the left and the bio on the right.
 - [ ] All five tabs open and show their content.
@@ -171,19 +203,20 @@ The preview serves the same files that will be deployed, under the same `/info/`
 - [ ] Martial Artist tab: the images float beside the text, and each section starts below the
       previous image.
 - [ ] Chat UI tab: connect, send a message, see the reply stream in, then disconnect. This needs
-      an endpoint and API key of your own.
+      an endpoint and API key of your own. (The tests use a fake endpoint.)
 - [ ] At a width of 768px or less, the header stacks and images become full-width.
 - [ ] The browser console shows no errors.
 
-**Testing data edits:** tables and the chatbot load their data from the live site, so the
-preview won't show edits to `public/data/*.json`. To test them, temporarily change the
+**Testing data edits:** the tests read `public/data/*.json` directly, so they check your edits.
+But in the preview, tables and the chatbot load their data from the live site, so the preview
+won't show edits to `public/data/*.json`. To test them, temporarily change the
 `dataUrl` values in `src/app-spec.ts` to `/info/data/<file>.json` and rebuild. Change them back
 before you deploy or commit.
 
 ### 2. Deploy to GitHub Pages
 
 ```sh
-npm run deploy     # build, then push dist/ to the gh-pages branch
+npm run deploy     # run all tests, build, then push dist/ to the gh-pages branch
 ```
 
 Then open <https://lipyeow.github.io/info/> and check it. GitHub Pages usually updates within a

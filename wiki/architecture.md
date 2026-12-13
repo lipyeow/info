@@ -109,4 +109,3 @@ shadow DOM parts or CSS variables. New elements must do the same, and should use
 - `public/data/education.json` is not used by any component. The education list is written as
   Markdown in the spec.
 - Some `TableOptions` fields have no effect (see [components.md](components.md#tableoptions)).
-- There are no automated tests. The checks are `npm run build` plus looking at the page.
