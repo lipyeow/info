@@ -233,4 +233,15 @@ a:hover {
     width: 100% !important;
     height: auto !important;
   }
+
+  /* Except the header portrait: keep it small and centered */
+  .header-row figure.a2ui-image {
+    width: auto !important;
+    margin: 8px auto 0 auto !important;
+  }
+
+  .header-row figure.a2ui-image img {
+    width: 180px !important;
+    height: auto !important;
+  }
 }
