@@ -32,13 +32,23 @@ function parseCsv(text: string): string[][] {
     const ch = text[i];
     const row = rows[rows.length - 1];
     if (quoted) {
-      if (ch === '"' && text[i + 1] === '"') (field += '"'), i++;
-      else if (ch === '"') quoted = false;
-      else field += ch;
-    } else if (ch === '"') quoted = true;
-    else if (ch === ',') row.push(field), (field = '');
-    else if (ch === '\n') row.push(field), (field = ''), rows.push([]);
-    else field += ch;
+      if (ch === '"' && text[i + 1] === '"') {
+        field += '"';
+        i++; // skip the second quote of ""
+      } else if (ch === '"') {
+        quoted = false;
+      } else {
+        field += ch;
+      }
+    } else if (ch === '"') {
+      quoted = true;
+    } else if (ch === ',' || ch === '\n') {
+      row.push(field);
+      field = '';
+      if (ch === '\n') rows.push([]);
+    } else {
+      field += ch;
+    }
   }
   rows[rows.length - 1].push(field);
   return rows;
@@ -293,7 +303,12 @@ test.describe('chatbot', () => {
   // Answers chat requests like an OpenAI-compatible endpoint, streaming the reply
   // in two chunks. Records each request so the test can check what was sent.
   async function fakeEndpoint(page: Page, status = 200) {
-    const requests: { headers: Record<string, string>; body: any }[] = [];
+    type ChatRequest = {
+      model: string;
+      stream: boolean;
+      messages: { role: string; content: string }[];
+    };
+    const requests: { headers: Record<string, string>; body: ChatRequest }[] = [];
     const cors = {
       'access-control-allow-origin': '*',
       'access-control-allow-headers': 'authorization, content-type',
@@ -340,7 +355,7 @@ test.describe('chatbot', () => {
     expect(headers['authorization']).toBe('Bearer sk-test-key');
     expect(body.model).toBe('test-model');
     expect(body.stream).toBe(true);
-    expect(body.messages.at(-1)).toEqual({ role: 'user', content: 'Where did he do his PhD?' });
+    expect(body.messages[body.messages.length - 1]).toEqual({ role: 'user', content: 'Where did he do his PhD?' });
 
     // The system prompt carries all of the site's text and data.
     const system = body.messages[0];
