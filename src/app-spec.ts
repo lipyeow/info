@@ -234,8 +234,8 @@ In 2022, I joined **Databricks Inc.** as a technical director to lead the cybers
       {
         id: 'swe-patents-list',
         component: 'Markdown',
-        content: `- A list of [my patents](https://patft.uspto.gov/netacgi/nph-Parser?Sect1=PTO2&Sect2=HITOFF&p=1&u=%2Fnetahtml%2FPTO%2Fsearch-bool.html&r=0&f=S&l=50&TERM1=Lipyeow&FIELD1=INNM&co1=AND&TERM2=Lim&FIELD2=INNM&d=PTXT) (~29) at USPTO Patent Full-Text and Image Database.
-- A list of [my patent applications](https://appft.uspto.gov/netacgi/nph-Parser?Sect1=PTO2&Sect2=HITOFF&p=1&u=%2Fnetahtml%2FPTO%2Fsearch-bool.html&r=0&f=S&l=50&TERM1=Lipyeow&FIELD1=IN&co1=AND&TERM2=Lim&FIELD2=IN&d=PG01) (~35) at USPTO Patent Application Full-Text and Image Database.`,
+        content: `- A list of [my patents](https://patents.google.com/?inventor=Lipyeow+Lim&status=GRANT) (~29) on Google Patents.
+- A list of [my patent applications](https://patents.google.com/?inventor=Lipyeow+Lim&status=APPLICATION) (~35) on Google Patents.`,
       },
       {
         id: 'swe-projects-heading',

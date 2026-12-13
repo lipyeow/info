@@ -62,6 +62,20 @@ a:hover {
   text-decoration: underline;
 }
 
+/* Links in running text are underlined: their color alone is too close to the
+   body text color to tell them apart (and fails WCAG's 3:1 link contrast). */
+.a2ui-markdown a,
+.chat-markdown a {
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.18em;
+}
+
+.a2ui-markdown a:hover,
+.chat-markdown a:hover {
+  text-decoration-thickness: 2px;
+}
+
 #app {
   max-width: 1200px;
   margin: 0 auto;
