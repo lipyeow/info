@@ -9,3 +9,7 @@ appspec.json
 
 # Editor / OS
 .DS_Store
+
+# Playwright output
+/test-results/
+/playwright-report/

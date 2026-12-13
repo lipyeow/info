@@ -93,7 +93,8 @@ shadow DOM parts or CSS variables. New elements must do the same, and should use
 
 - `vite.config.ts` sets `base: '/info/'` because the site is served from a repo sub-path. Vite
   rewrites the script URL in `index.html`, but the favicon link is hard-coded with `/info/`.
-- `npm run build` runs `tsc` (type-check only, `noEmit`, and only `src/`) and then `vite build`
+- `npm run build` runs `tsc` (type-check only, `noEmit`; it checks `src/`, `tests/`, `scripts/` and
+  both config files) and then `vite build`
   into `dist/`. Files in `public/` are copied as is.
 - `npm run deploy` publishes `dist/` to the `gh-pages` branch with the `gh-pages` package.
 
@@ -109,4 +110,3 @@ shadow DOM parts or CSS variables. New elements must do the same, and should use
 - `public/data/education.json` is not used by any component. The education list is written as
   Markdown in the spec.
 - Some `TableOptions` fields have no effect (see [components.md](components.md#tableoptions)).
-- There are no automated tests. The checks are `npm run build` plus looking at the page.
