@@ -145,8 +145,8 @@ Dublin, CA, USA
 &nbsp; ⬥ &nbsp;
 <a href="https://lipyeow.github.io/home/cv/resume.pdf">Résumé (pdf)</a>
 &nbsp; ⬥ &nbsp;
-lipyeow at gmail dot com
-&nbsp; ⬥ &nbsp;
+<span data-static="omit">lipyeow at gmail dot com
+&nbsp; ⬥ &nbsp;</span>
 <a href="https://www.linkedin.com/in/lipyeowlim">www.linkedin.com/in/lipyeowlim</a>`},{id:`tabs`,component:`Tabs`,tabs:[{title:`Computer Scientist`,child:`tab-computer-scientist`},{title:`Educator`,child:`tab-educator`},{title:`Software Engineer`,child:`tab-software-engineer`},{title:`Martial Artist`,child:`tab-martial-artist`},{title:`Chat UI`,child:`tab-chat-ui`}]},{id:`tab-computer-scientist`,component:`Column`,children:[`computer-scientist.0`,`computer-scientist.1`,`computer-scientist.2`,`computer-scientist.3`,`cs-pubs`]},{component:`Markdown`,content:`*My scientific research career started with my masters thesis
 on pixel ordering in images. I then investigated the use of
 machine learning techniques in optimizing database processing
@@ -325,4 +325,4 @@ I have taught Taijiquan as a teaching assistant in Singapore from 1995 to 1999. 
     `}renderChat(e){return C`<a2ui-chat
       .model=${e.model??`gpt-4o-mini`}
       .storageKeyPrefix=${e.storageKeyPrefix??`a2ui-chat`}
-    ></a2ui-chat>`}},Ec=class extends O{constructor(...e){super(...e),this.renderer=new Tc(Cc)}createRenderRoot(){return this}render(){return this.renderer.render()}};Ec=j([Fe(`app-root`)],Ec);var Dc=document.querySelector(`#app`);if(Dc){let e=document.createElement(`app-root`);Dc.appendChild(e)}
+    ></a2ui-chat>`}},Ec=class extends O{constructor(...e){super(...e),this.renderer=new Tc(Cc)}createRenderRoot(){return this}render(){return this.renderer.render()}};Ec=j([Fe(`app-root`)],Ec);var Dc=()=>document.documentElement.classList.remove(`js`),Oc=document.querySelector(`#app`);if(Oc){let e=document.createElement(`app-root`);Oc.appendChild(e),e instanceof Ec?e.updateComplete.then(()=>document.querySelector(`#static-content`)?.remove(),Dc):Dc()}

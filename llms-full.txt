@@ -1,0 +1,280 @@
+# Lipyeow Lim (林立耀)
+
+> Computer scientist, educator and software engineer by profession, and a martial artist by avocation. Based in Dublin, CA, USA.
+
+Source: https://lipyeow.github.io/info/
+
+Lipyeow Lim, Ph.D. 林立耀
+
+I am a computer scientist, educator, and software engineer by profession
+-- and a martial artist by avocation.
+
+Dublin, CA, USA
+⬥
+[Résumé (pdf)](<https://lipyeow.github.io/home/cv/resume.pdf>)
+⬥
+
+[www.linkedin.com/in/lipyeowlim](<https://www.linkedin.com/in/lipyeowlim>)
+
+## Computer Scientist
+
+*My scientific research career started with my masters thesis
+on pixel ordering in images. I then investigated the use of
+machine learning techniques in optimizing database processing
+in my doctoral dissertation. I continued with more general
+data management research at the **IBM Thomas J. Watson Research
+Center** early in my career before embarking on a professorship
+at the **University of Hawaii at Manoa**. I left academia in 2019 and continued by research endeavors in the industry.*
+
+### Education
+
+- 2004 - **Ph.D.** Computer Science, Duke University.
+  Thesis: *Online Methods for Database Optimization*.
+  Advisor: [Jeffrey Scott Vitter](https://en.wikipedia.org/wiki/Jeffrey_Vitter)
+- 2000 - **M.Sc.** Information Systems & Computer Science, National University of Singapore.
+  Thesis: *A Theoretical Look at Pixel Ordering*.
+  Advisor: [Philip M. Long](http://phillong.info/)
+- 1999 - **B.Sc.** Information Systems & Computer Science, National University of Singapore.
+  Project: *Implementation of the mobile IPv4 configuration option for PPP IPCP (RFC 2290)*.
+  Advisor: [Yong-Chiang (Y.C.) Tay](https://www.comp.nus.edu.sg/cs/bio/tayyc/)
+
+### Publications
+
+**Scientific articles I have (co-)authored** (53 rows; JSON: https://lipyeow.github.io/info/data/pubs.json)
+
+| Year | Venue | Title | Authors | pdf |
+| --- | --- | --- | --- | --- |
+| 2020 | ECCV Workshops | Expanding CNN-Based Plant Phenotyping Systems to Larger Environments | Jonas Krause, Kyungim Baek, Lipyeow Lim | [pdf](<https://lipyeow.github.io/home/pub/eccv20-expandingcnn.pdf>) |
+| 2019 | SSDBM | An Experimental Survey of Evaluation Strategies for Constellation Queries | Glenn Galvizo, Lipyeow Lim | [pdf](<https://lipyeow.github.io/home/pub/ssdbm19-constellationquery.pdf>) |
+| 2019 | CVPR Workshop on CVPPP | A guided multi-scale categorization of plant species in natural images | Jonas Krause, Kyungim Baek, Lipyeow Lim | [pdf](<https://lipyeow.github.io/home/pub/cvppp19-wtp2.pdf>) |
+| 2018 | BMVC Workshop on CVPPP | What's That Plant? WTPlant is a Deep Learning System for Identifying Plants in Natural Images | Jonas Krause, Lipyeow Lim, Kyungim Baek, Gavin Sujita | [pdf](<https://lipyeow.github.io/home/pub/cvppp18-wtp.pdf>) |
+| 2018 | ACM International Conference on Multimedia Retrieval (ICMR) | WTPlant (What's That Plant?): a Deep Learning System for Identifying Plants in Natural Images | Jonas Krause, Gavin Sujita, Lipyeow Lim, Kyungim Baek | [pdf](<https://lipyeow.github.io/home/pub/icmr18-wtp.pdf>) |
+| 2018 | Australasian Database Conference | 30min-Ahead Gridded Solar Irradiance Forecasting using Satellite Data | Todd Taomae, Lipyeow Lim, Duane Stevens, Dora Nakafuji | [pdf](<https://lipyeow.github.io/home/pub/adc18-satellitefcst.pdf>) |
+| 2018 | HICSS | A Differentially Private Matching Scheme for Pairing Similar Users of Proximity Based Social Networking applications | Michael Sommer, Lipyeow Lim, Depeng Li | [pdf](<https://lipyeow.github.io/home/https://drive.google.com/file/d/0B5tMN1Hon-jPNE0xRTkyMUlJNlk/view>) |
+| 2017 | Pervasive Mobile Computing Journal | Cloud-based query evaluation for energy-efficient mobile sensing | Tianli Mo, Lipyeow Lim, Sougata Sen, Archan Misra, Rajesh Krishna Balan, Youngki Lee |  |
+| 2017 | International Conference on Language Documentation and Conservation (ICLDC) | Developing Data-Driven Hawaiian Language Vocabulary Lists using Preserved Documents (Abstract) | Kelsea Hosoda, Lipyeow Lim | [pdf](<https://lipyeow.github.io/home/pub/icldc2017-hawaiianvocab.pdf>) |
+| 2017 | HICSS | Low-latency XPath Query Evaluation on Multi-Core Processors | Benjamin Karsin, Lipyeow Lim, Henri Casanova | [pdf](<https://lipyeow.github.io/home/pub/hicss2017-parxpath.pdf>) |
+| 2015 | ICMLA | Probabilistic Models for One-Day Ahead Solar Irradiance Forecasting in Renewable Energy Applications | Carlos Andrade, Lipyeow Lim, Duane Stevens, et al | [pdf](<https://lipyeow.github.io/home/pub/icmla2015-probsolar.pdf>) |
+| 2015 | ICEM | Data Analytics for Solar Energy Management | Lipyeow Lim, Duane Stevens, Sen Chiao, et al | [pdf](<https://lipyeow.github.io/home/pub/icem2015-solaranalytics-slides.pdf>) |
+| 2014 | MDM | Cloud-based Query Evaluation for Energy-Efficient Mobile Sensing | Tianli Mo, Sougata Sen, Lipyeow Lim, Archan Misra, Rajesh Krishna Balan, Youngki Lee | [pdf](<https://lipyeow.github.io/home/pub/mdm14-cloque.pdf>) |
+| 2014 | International Parallel & Distributed Processing Symposium | Cost-Optimal Execution of Boolean Query Trees with Shared Streams | Dounia Zaidouni (ENS Lyon), Yves Robert (ENS Lyon), Frederic Vivien (INRIA), Henri Casanova (UHM), Lipyeow Lim (UHM) | [pdf](<https://lipyeow.github.io/home/pub/ipdps2014-boolquerytrees.pdf>) |
+| 2013 | Scalable Cloud Data Management Workshop | Elastic Data Partitioning for Cloud-based SQL Processing Systems | Lipyeow Lim | [pdf](<https://lipyeow.github.io/home/pub/scdm13-elasticfrag.pdf>) |
+| 2013 | MDM | EnergyEfficient Collaborative Query Processing Framework for Mobile Sensing Services | Jin Yang, Tianli Mo, Lipyeow Lim, Kai-Uwe Sattler, Archan Misra | [pdf](<https://lipyeow.github.io/home/pub/mdm13-cqp.pdf>) |
+| 2013 | EDBT |  Query-Aware Compression of Join Results | Christopher M. Mullins, Lipyeow Lim, Christian A. Lang | [pdf](<https://lipyeow.github.io/home/pub/edbt13-joincomp.pdf>) |
+| 2013 | EDBT |  Semantic Query By Example | Lipyeow Lim, Haixun Wang, Min Wang | [pdf](<https://lipyeow.github.io/home/pub/edbt13-sqbe.pdf>) |
+| 2012 | Mobile Cloud Computing Workshop (colocated with SIGCOMM)  |  The Case for Cloud-Enabled Mobile Sensing Services | Sougata Sen, Archan Misra, Rajesh Balan, Lipyeow Lim | [pdf](<https://lipyeow.github.io/home/pub/mcc12-mobilesensing.pdf>) |
+| 2012 | Distributed and Parallel Databases Journal |  Adaptive Data Acquisition Strategies for Energy-Efficient Smartphone-based Continuous Processing of Sensor Streams | Lipyeow Lim, Archan Misra, Tianli Mo | [pdf](<https://lipyeow.github.io/home/pub/dapd12-acqua.pdf>) |
+| 2011 | MDM |  Optimizing Sensor Data Acquisition for Energy-Efficient Smartphone-based Continuous Event Processing | Archan Misra, Lipyeow Lim | [pdf](<https://lipyeow.github.io/home/pub/mdm11-eecep.pdf>) |
+| 2011 | HICSS | Optimizing Access Across Multiple Hierarchies in Data Warehouses | Lipyeow Lim, Bishwaranjan Bhattacharjee | [pdf](<https://lipyeow.github.io/home/pub/hicss2011-hierarchymgmt.pdf>) |
+| 2010 | SIGMOD | Optimizing content freshness of relations extracted from the web using keyword search. | Mohan Yang, Haixun Wang, Lipyeow Lim, Min Wang | [pdf](<https://lipyeow.github.io/home/pub/sigmod10-contentfreshness.pdf>) |
+| 2010 | EDBT | Statistics-based parallelization of XPath queries in shared memory systems. | Rajesh Bordawekar, Lipyeow Lim, Anastasios Kementsietsidis, Bryant Wei-Lun Kok | [pdf](<https://lipyeow.github.io/home/pub/edbt10-xpathmulticore.pdf>) |
+| 2009 | CoRR abs/0908.0567 | LinkedCT: A Linked Data Space for Clinical Trials. | Oktie Hassanzadeh, Anastasios Kementsietsidis, Lipyeow Lim, Ren'ee J. Miller, Min Wang | [pdf](<https://lipyeow.github.io/home/pub/arxiv09-linkedct.pdf>) |
+| 2009 | VLDB | Efficient Index Compression in DB2 LUW. | Bishwaranjan Bhattacharjee, Lipyeow Lim, Timothy Malkemus, George A. Mihaila, Kenneth A. Ross, Sherman Lau, Cathy McCarthur, Zoltan Toth, Reza Sherkat | [pdf](<https://lipyeow.github.io/home/pub/vldb09-indexcompression.pdf>) |
+| 2009 | VLDB | Linkage Query Writer. | Oktie Hassanzadeh, Reynold Xin, Ren'ee J. Miller, Anastasios Kementsietsidis, Lipyeow Lim, Min Wang | [pdf](<https://lipyeow.github.io/home/pub/vldb09-linquer.pdf>) |
+| 2009 | Open and Novel Issues in XML Database Applications: Future Directions and Advanced Technologies | Challenges on Modeling Hybrid XML-Relational Databases. | Mirella M. Moro, Lipyeow Lim, Yuan-Chi Chang |  |
+| 2009 | CIKM | A framework for semantic link discovery over relational data. | Oktie Hassanzadeh, Anastasios Kementsietsidis, Lipyeow Lim, Ren'ee J. Miller, Min Wang | [pdf](<https://lipyeow.github.io/home/pub/cikm09-linquer.pdf>) |
+| 2009 | CIKM | Semantic queries in databases: problems and challenges. | Lipyeow Lim, Haixun Wang, Min Wang | [pdf](<https://lipyeow.github.io/home/pub/cikm09-semanticqueries.pdf>) |
+| 2009 | EDBT | Parallelization of XPath queries using multi-core processors: challenges and experiences. | Rajesh Bordawekar, Lipyeow Lim, Oded Shmueli | [pdf](<https://lipyeow.github.io/home/pub/ebdt09-parxpath.pdf>) |
+| 2009 | WWW | A declarative framework for semantic link discovery over relational data. | Oktie Hassanzadeh, Lipyeow Lim, Anastasios Kementsietsidis, Min Wang | [pdf](<https://lipyeow.github.io/home/pub/www09-semanticlink.pdf>) |
+| 2008 | Proceedings of the International Confernce on Conceptual Modeling (ER) | Modeling and Querying E-Commerce Data in Hybrid Relational-XML DBMSs. | Lipyeow Lim, Haixun Wang, Min Wang | [pdf](<https://lipyeow.github.io/home/pub/er08-ecatalog.pdf>) |
+| 2008 | ICDE | Optimizing Hierarchical Access in OLAP Environment. | Lipyeow Lim, Bishwaranjan Bhattacharjee | [pdf](<https://lipyeow.github.io/home/pub/icde08-hierarchy.pdf>) |
+| 2008 | AMIA | Supporting ontology-based keyword search over medical databases.. | Anastasios Kementsietsidis, Lipyeow Lim, Min Wang | [pdf](<https://lipyeow.github.io/home/pub/amia08-ontkeyword.pdf>) |
+| 2007 | World Wide Web Journal 10(1) | Efficient Update of Indexes for Dynamically Changing Web Documents. | Lipyeow Lim, Min Wang, Sriram Padmanabhan, Jeffrey Scott Vitter, Ramesh C. Agarwal | [pdf](<https://lipyeow.github.io/home/pub/wwwj07-landmark.pdf>) |
+| 2007 | Proceedings of the International Conference on Distributed Event-Based Systems (DEBS) | Persisting and querying biometric event streams with hybrid relational-XML DBMS. | Daby M. Sow, Lipyeow Lim, Min Wang, Kyu Hyun Kim | [pdf](<https://lipyeow.github.io/home/pub/debs07-biostreams.pdf>) |
+| 2007 | ICDE | Semantic Data Management: Towards Querying Data with their Meaning. | Lipyeow Lim, Haixun Wang, Min Wang | [pdf](<https://lipyeow.github.io/home/pub/icde07-ontology.pdf>) |
+| 2007 | SIGMOD | Supporting ranking and clustering as generalized order-by and group-by. | Chengkai Li, Min Wang, Lipyeow Lim, Haixun Wang, Kevin Chen-Chuan Chang | [pdf](<https://lipyeow.github.io/home/pub/sigmod07-clustrank.pdf>) |
+| 2007 | SIGMOD | Schema advisor for hybrid relational-XML DBMS. | Mirella Moura Moro, Lipyeow Lim, Yuan-Chi Chang | [pdf](<https://lipyeow.github.io/home/pub/sigmod07-rxadvisor.pdf>) |
+| 2007 | VLDB | Unifying Data and Domain Knowledge Using Virtual Views. | Lipyeow Lim, Haixun Wang, Min Wang | [pdf](<https://lipyeow.github.io/home/pub/vldb07-virtualview.pdf>) |
+| 2007 | WWW | Preserving XML queries during schema evolution. | Mirella Moura Moro, Susan Malaika, Lipyeow Lim | [pdf](<https://lipyeow.github.io/home/pub/www07-schemaevolve.pdf>) |
+| 2006 | IBM Systems Journal 45(2) | Cost-based optimization in DB2 XML. | Andrey Balmin, Tom Eliaz, John Hornibrook, Lipyeow Lim, Guy M. Lohman, David E. Simmen, Min Wang, Chun Zhang | [pdf](<https://lipyeow.github.io/home/pub/ibmsys06-xmlopt.pdf>) |
+| 2006 | IEEE International Conference on e-Business Engineering (ICEBE) | Real Time Business Performance Monitoring and Analysis Using Metric Network. | Pu Huang, Hui Lei, Lipyeow Lim | [pdf](<https://lipyeow.github.io/home/pub/icebe06-rtbpm.pdf>) |
+| 2005 | IEEE International Conference on e-Business Engineering (ICEBE) | Managing E-Commerce Catalogs in a DBMS with Native XML Support. | Lipyeow Lim, Min Wang | [pdf](<https://lipyeow.github.io/home/pub/icebe05-ecatalog.pdf>) |
+| 2005 | VLDB | CXHist : An On-line Classification-Based Histogram for XML String Selectivity Estimation. | Lipyeow Lim, Min Wang, Jeffrey Scott Vitter | [pdf](<https://lipyeow.github.io/home/pub/vldb05-xsh.pdf>) |
+| 2004 | PhD Thesis, Department of Computer Science, Duke University, North Carolina, USA. | On-line Methods for Database Optimization. | Lipyeow Lim | [pdf](<https://lipyeow.github.io/home/pub/phdthesis.pdf>) |
+| 2003 | VLDB | SASH: A Self-Adaptive Histogram Set for Dynamically Changing Workloads. | Lipyeow Lim, Min Wang, Jeffrey Scott Vitter | [pdf](<https://lipyeow.github.io/home/pub/vldb03-sash.pdf>) |
+| 2003 | WWW | Dynamic maintenance of web indexes using landmarks. | Lipyeow Lim, Min Wang, Sriram Padmanabhan, Jeffrey Scott Vitter, Ramesh C. Agarwal | [pdf](<https://lipyeow.github.io/home/pub/www03-ldmk.pdf>) |
+| 2002 | VLDB | XPathLearner: An On-line Self-Tuning Markov Histogram for XML Path Selectivity Estimation. | Lipyeow Lim, Min Wang, Sriram Padmanabhan, Jeffrey Scott Vitter, Ronald Parr | [pdf](<https://lipyeow.github.io/home/pub/vldb02-xmlpathsel-appendix.pdf>) |
+| 2001 | International Symposium on Advances in Spatial and Temporal Databases (SSTD) | Wavelet-Based Cost Estimation for Spatial Queries. | Min Wang, Jeffrey Scott Vitter, Lipyeow Lim, Sriram Padmanabhan | [pdf](<https://lipyeow.github.io/home/pub/sstd01-spatialsel.pdf>) |
+| 2001 | International Conference on Advances in Web-Age Information Management (WAIM) | Characterizing Web Document Change. | Lipyeow Lim, Min Wang, Sriram Padmanabhan, Jeffrey Scott Vitter, Ramesh C. Agarwal | [pdf](<https://lipyeow.github.io/home/pub/waim01-webdocs.pdf>) |
+| 1999 | Masters Thesis, School of Computing, National University of Singapore, Singapore. | A Theoretical Look at Pixel Ordering. | Lipyeow Lim | [pdf](<https://lipyeow.github.io/home/pub/pixord.pdf>) |
+
+## Educator
+
+*Between 2009 and 2019, I was a professor of Information and Computer Science at the University of Hawaii at Manoa where I taught both undergraduate and graduate courses and advised Masters and Doctoral students.*
+
+### Student Advisees
+
+**Students I have had the privilege of mentoring** (19 rows; JSON: https://lipyeow.github.io/info/data/students.json)
+
+| Year | Degree | Name | Thesis |
+| --- | --- | --- | --- |
+| 2020 | MS | Kyle Hart | Big Sky, Big Data: Building the First Live Photometry Database for an All Sky Survey |
+| 2020 | PhD | Tianli Mo | Energy-Efficient Mobile Sensing |
+| 2020 | PhD | Jonas Krause | CNN-based Plant Species Categorization Using Natural Images. |
+| 2019 | MS | Ling-chih Yao | Parallelizing String Similarity Joins |
+| 2019 | MS | Sayera Dhaubhadel | Hawaiian Automated Speech Recognition |
+| 2019 | MS | Ayush Maskey | Clustering to Create a Baseline of Network Traffic for Retrospective Analysis |
+| 2019 | PhD | Kelsea Hosoda | Hawaiian Morphemes: Identification, Usage, and Application in Information Retrieval |
+| 2018 | BS | Glenn Galvico | An Experimental Survey of Evaluation Strategies for Constellation Queries |
+| 2018 | MS | Gavin Sugita | Classifying Recidivism using LSI, ASUS, and Machine Learning |
+| 2017 | MS | Mariam Doliashvili | Predicting Emoji Usage for Emoji Recommender System |
+| 2017 | MS | Michael Sommer | Classifying Job Post Text Documents with the Malaysian Standard Classification of Occupations |
+| 2016 | MS | Carlos Andrade | Probabilistic Models for One-Day Ahead Solar Irradiance Forecasting in Renewable Anergy Applications |
+| 2015 | MS | Todd Taomae | Short-Term Solar Irradiance Forecasting and Weather Analysis using Gridded Data |
+| 2015 | MS | Alexander Cam Liu | An Energy Efficient Approach to Indoor Localization |
+| 2014 | MS | Christopher Foo | Data Analytics for Solar Energy Management |
+| 2013 | MS | Randall Parabicoli | Data Analytics for Gamification |
+| 2012 | MS | Christopher Mullins | Query-Aware Compression of Join Results |
+| 2012 | MS | Andrea Connell | Towards Continuous Weather Forecasting Using Stream Computing |
+| 2011 | MS | Ben Karsin | Parallel XPath Query Evaluation on Multi-core Processors |
+
+### Courses
+
+**Undergraduate and graduate courses I have taught** (35 rows; JSON: https://lipyeow.github.io/info/data/teaching.json)
+
+| Year | Semester | Course | Title | Level | Website |
+| --- | --- | --- | --- | --- | --- |
+| 2018 | Fall | CIS 705 | Data Science Foundations | Graduate | [http://lipyeow.github.io/cis705f18](<http://lipyeow.github.io/cis705f18>) |
+| 2018 | Fall | ICS 691E | Data Science Foundations | Graduate | [http://lipyeow.github.io/cis705f18](<http://lipyeow.github.io/cis705f18>) |
+| 2017 | Fall | ICS 491 | Special Topics - Big Data Analytics | Undergraduate | [http://lipyeow.github.io/ics491f17](<http://lipyeow.github.io/ics491f17>) |
+| 2018 | Spring | ICS 321 | Database Systems I | Undergraduate | [http://lipyeow.github.io/ics321s18](<http://lipyeow.github.io/ics321s18>) |
+| 2009 | Fall | ICS 321 | Database Systems I | Undergraduate | [https://lipyeow.github.io/home/teaching/ics321/2009fall/](<https://lipyeow.github.io/home/teaching/ics321/2009fall/>) |
+| 2010 | Fall | ICS 321 | Database Systems I | Undergraduate | [https://lipyeow.github.io/home/teaching/ics321/2010fall/](<https://lipyeow.github.io/home/teaching/ics321/2010fall/>) |
+| 2011 | Spring | ICS 321 | Database Systems I | Undergraduate | [https://lipyeow.github.io/home/teaching/ics321/2011spr/](<https://lipyeow.github.io/home/teaching/ics321/2011spr/>) |
+| 2011 | Fall | ICS 321 | Database Systems I | Undergraduate | [https://lipyeow.github.io/home/teaching/ics321/2011fall/](<https://lipyeow.github.io/home/teaching/ics321/2011fall/>) |
+| 2012 | Spring | ICS 321 | Database Systems I | Undergraduate | [https://lipyeow.github.io/home/teaching/ics321/2012spr/](<https://lipyeow.github.io/home/teaching/ics321/2012spr/>) |
+| 2012 | Fall | ICS 321 | Database Systems I | Undergraduate | [https://lipyeow.github.io/home/teaching/ics321/2012fall/](<https://lipyeow.github.io/home/teaching/ics321/2012fall/>) |
+| 2013 | Spring | ICS 321 | Database Systems I | Undergraduate | [https://lipyeow.github.io/home/teaching/ics321/2013spr/](<https://lipyeow.github.io/home/teaching/ics321/2013spr/>) |
+| 2013 | Fall | ICS 321 | Database Systems I | Undergraduate | [https://lipyeow.github.io/home/teaching/ics321/2013fall/](<https://lipyeow.github.io/home/teaching/ics321/2013fall/>) |
+| 2014 | Spring | ICS 321 | Database Systems I | Undergraduate | [https://lipyeow.github.io/home/teaching/ics321/2014spr/](<https://lipyeow.github.io/home/teaching/ics321/2014spr/>) |
+| 2014 | Fall | ICS 321 | Database Systems I | Undergraduate | [https://lipyeow.github.io/home/teaching/ics321/2014fall/](<https://lipyeow.github.io/home/teaching/ics321/2014fall/>) |
+| 2015 | Spring | ICS 321 | Database Systems I | Undergraduate | [https://lipyeow.github.io/home/teaching/ics321/2015spr/](<https://lipyeow.github.io/home/teaching/ics321/2015spr/>) |
+| 2015 | Fall | ICS 321 | Database Systems I | Undergraduate | [https://lipyeow.github.io/home/teaching/ics321/2015fall/](<https://lipyeow.github.io/home/teaching/ics321/2015fall/>) |
+| 2016 | Fall | ICS 321 | Database Systems I | Undergraduate | [http://lipyeow.github.io/ics321f16](<http://lipyeow.github.io/ics321f16>) |
+| 2018 | Spring | ICS 421 | Database Systems  II | Undergraduate | [http://lipyeow.github.io/ics421s18](<http://lipyeow.github.io/ics421s18>) |
+| 2010 | Spring | ICS 421 | Database Systems  II | Undergraduate | [https://lipyeow.github.io/home/teaching/ics421/2010spr/](<https://lipyeow.github.io/home/teaching/ics421/2010spr/>) |
+| 2017 | Spring | ICS 421 | Database Systems  II | Undergraduate | [http://lipyeow.github.io/ics421s17](<http://lipyeow.github.io/ics421s17>) |
+| 2010 | Spring | ICS 101 | Tools for the Information Age | Undergraduate | [https://lipyeow.github.io/home/teaching/ics101/2010spr/](<https://lipyeow.github.io/home/teaching/ics101/2010spr/>) |
+| 2011 | Fall | ICS 101 | Tools for the Information Age | Undergraduate | [https://lipyeow.github.io/home/teaching/ics101/2011fall/](<https://lipyeow.github.io/home/teaching/ics101/2011fall/>) |
+| 2012 | Fall | ICS 101 | Tools for the Information Age | Undergraduate | [https://lipyeow.github.io/home/teaching/ics101/2012fall/](<https://lipyeow.github.io/home/teaching/ics101/2012fall/>) |
+| 2013 | Fall | ICS 101 | Tools for the Information Age | Undergraduate | [https://lipyeow.github.io/home/teaching/ics101/2013fall/](<https://lipyeow.github.io/home/teaching/ics101/2013fall/>) |
+| 2014 | Fall | ICS 101 | Tools for the Information Age | Undergraduate | [https://lipyeow.github.io/home/teaching/ics101/2014fall/](<https://lipyeow.github.io/home/teaching/ics101/2014fall/>) |
+| 2016 | Spring | ICS 101 | Tools for the Information Age | Undergraduate | [https://lipyeow.github.io/home/teaching/ics101/2016spr/](<https://lipyeow.github.io/home/teaching/ics101/2016spr/>) |
+| 2017 | Spring | ICS 101 | Tools for the Information Age | Undergraduate | [https://lipyeow.github.io/home/teaching/ics101/2017spr/](<https://lipyeow.github.io/home/teaching/ics101/2017spr/>) |
+| 2017 | Fall | ICS 101 | Tools for the Information Age | Undergraduate | [https://lipyeow.github.io/home/teaching/ics101/2017fall/](<https://lipyeow.github.io/home/teaching/ics101/2017fall/>) |
+| 2012 | Spring | ICS 621 | Analysis of Algorithms | Graduate | [https://lipyeow.github.io/home/teaching/ics621/2012spr/](<https://lipyeow.github.io/home/teaching/ics621/2012spr/>) |
+| 2014 | Spring | ICS 621 | Analysis of Algorithms | Graduate | [https://lipyeow.github.io/home/teaching/ics621/2014spr/](<https://lipyeow.github.io/home/teaching/ics621/2014spr/>) |
+| 2015 | Fall | ICS 621 | Analysis of Algorithms | Graduate | [https://lipyeow.github.io/home/teaching/ics621/2015fall/](<https://lipyeow.github.io/home/teaching/ics621/2015fall/>) |
+| 2017 | Fall | ICS 621 | Analysis of Algorithms | Graduate | [http://lipyeow.github.io/ics621f17](<http://lipyeow.github.io/ics621f17>) |
+| 2015 | Spring | ICS 624 | Advance Data Management | Graduate | [https://lipyeow.github.io/home/teaching/ics624/2015spr/](<https://lipyeow.github.io/home/teaching/ics624/2015spr/>) |
+| 2011 | Spring | ICS 624 | Advance Data Management | Graduate | [https://lipyeow.github.io/home/teaching/ics624/2011spr/](<https://lipyeow.github.io/home/teaching/ics624/2011spr/>) |
+| 2013 | Spring | ICS 624 | Advance Data Management | Graduate | [https://lipyeow.github.io/home/teaching/ics624/2013spr/](<https://lipyeow.github.io/home/teaching/ics624/2013spr/>) |
+
+## Software Engineer
+
+_My first serious software engineering endeavor was writing a
+linux kernel module for supporting the PPP protocol over MobileIP back in 1998.
+I then progressed to prototyping various research ideas during my graduate
+studies. My software engineering career really began at **IBM** developing advance
+features for DB2 DBMS and Infosphere Streams software. I then took a break in
+academia teaching students how to write data-intensive software applications as
+well as advising developing nations on their IT projects as a **World Bank**
+consultant. In 2019, I returned to industry (to **FireEye Inc.**) to lead
+data-intensive cybersecurity software projects.
+In 2022, I joined **Databricks Inc.** as a technical director to lead the cybersecurity GTM for the Lakehouse platform. In 2023, I joined **Splunk Inc.** as Technical Assistant to the CTO to advance Splunk's data lake strategy and in 2024 I took on the role of Senior Director to lead the Splunk AI Toolkit Engineering team. In 2025, I joined the startup **Crogl Inc.** as Distinguished Engineer and Head of AI to revolutionalize security operations._
+
+### Patents
+
+- A list of [my patents](https://patents.google.com/?inventor=Lipyeow+Lim&status=GRANT) (~29) on Google Patents.
+- A list of [my patent applications](https://patents.google.com/?inventor=Lipyeow+Lim&status=APPLICATION) (~35) on Google Patents.
+
+### Projects
+
+**Interesting projects I have worked on** (40 rows; JSON: https://lipyeow.github.io/info/data/projects.json)
+
+| Dates | Title | Role | Affiliation | Description |
+| --- | --- | --- | --- | --- |
+| Nov 2024 - Jun 2025 | Splunk AI Tier Prototype | Engineer leader | Splunk Inc. | A Kubernetes-native, on-premises AI services layer that enables Splunk Enterprise customers in private-cloud or air-gapped environments to locally host foundation models and run generative and predictive AI workflows without external cloud data egress. |
+| Mar 2025 - Jun 2025 | Splunk MCP Server on Splunk Cloud Platform | Engineer leader | Splunk Inc. | A Splunk-hosted, zero-installation interface that enforced native RBAC security and let external AI agents list indexes, discover knowledge objects, and execute SPL queries on their Splunk cloud instances. |
+| Jan 2025 - Jun 2025 | Splunk Machine Learning Toolkit (MLTK) v5.6.0 | Engineer leader | Splunk Inc. | Native external LLM integrations (via AI Commander) and the \| ai search command for natural language event processing, alongside multi-variable ONNX model outputs. |
+| Jun 2020 - May 2021 | Network Hunting System for FireEye NX & PX L7 data | Product Owner, Project Manager, Software Engineer | FireEye Inc. | Designed, planned and delivered beta and GA version. |
+| Mar 2020 - Apr 2021 | Mission-based Hunting System for FireEye Endpoint Data | Product Owner, Project Manager, Software Engineer | FireEye Inc. | Designed, planned and coordinated multiple teams to deliver beta and GA version. |
+| Jun 2020 - Apr 2021 | Alert Triage & Hunting System for Microsoft Defender for Endpoint Data | Product Owner, Software Engineer | FireEye Inc. | Designed, planned and delivered beta and GA version. |
+| Nov 2010 - Aug 2020 | Energy Efficient Complex Event Processing on Smartphones | Thesis Advisor, Co-PI | University of Hawaii at Manoa | Researched novel query processing algorithms for complex event processing in mobile devices that optimizes the energy efficiency of the phone and connected sensors. |
+| Jan 2017 - Apr 2020 | Plant Identification in Natural Images using Deep Learning | Thesis Advisor, Co-PI | University of Hawaii at Manoa | Researched the application of deep learning techniques to analyze natural images taken by mobile devices in order to identify plant(s) in the image. The vision is to create a mobile application that hikers, students, tourists can use to learn about plants in the state of Hawaii by simply pointing their phones at the flora. |
+| Jan 2019 - Mar 2020 | X15 Distributed Database Development | Software Engineer | FireEye Inc. | Designed and delivered new features (eg. full unicode support), fixed defects, and prototyped a massive transitive closure graph traversal application. |
+| Mar 2019 - Jan 2020 | Voltron SOC Platform Development | Software Engineer | FireEye Inc. | Enhanced the data plane in support of alert workflow application. Re-designed database schema of application to optimize performance. Designed platform-level semantic metadata services. |
+| Mar 2012 - Dec 2018 | Social Insurance MIS for Guangdong Province, China. | Consultant | The World Bank | Designed and built the next generation MIS for administering social insurance services to the population of Guangdong (100M). Advised the World Bank team on the technical aspects in project preparation, appraisal, and implementation. |
+| Jan 2012 - Dec 2017 | Data Analytics for Renewable Energy Management | PI | University of Hawaii at Manoa | Researched the application of data mining techniques to analyze various sensor and weather model output data in order to extract actionable insights for renewable energy management. |
+| Jan 2013 - Dec 2013 | Integrated Social Protection System for Malaysia. | Consultant | The World Bank | Advised the government of Malaysia on the design of an integrated master database of beneficiaries for social benefits targeting. |
+| Jan 2009 - Dec 2012 | Query-Aware Compression of Join Query Resuts. | Thesis Advisor, Co-PI | IBM, University of Hawaii at Manoa | Researched a novel compression algorithm for transmitting database join results by exploiting the redundancy information from query execution plans. |
+| Aug 2008 - Dec 2012 | Parallel Evaluation of XPath Queries on Multi-Core Architectures. | Co-PI, Thesis Co-Advisor | IBM, University of Hawaii at Manoa | Researched parallel algorithms for evaluating XPath queries on multi-core processors in order to minimize the latency of queries on large XML databases. While inter-query parallelism has increased the throughput of XML queries, this project focused on intra-query parallelism. |
+| Jan 2011 - Jun 2012 | Stream Computing for Continuous Wind Forecasting. | PI | University of Hawaii at Manoa | Researched the feasibility of applying stream computing techniques to the problem of continuous wind forecasting using numerical weather prediction models (WRF). Continuous forecasting aims to continuously assimilate the latest observation data and provide up-to-date forecast to be used in the management of renewable energy. |
+| Jan 2009 - Jun 2010 | Refreshing Structured Content Extracted from the Web Using Keyword Search. | Co-PI | IBM | Researched a system for maintaining structured relations that are extracted and replicated from web sources that have only keyword search interfaces. Designed update algorithms and heuristics to minimize the amount of probing of web sources. |
+| Jan 2009 - Jul 2009 | Performance optimization of IBM's internal Tyto RDF Store. | Co-PI | IBM | Collected usecases and performance problems in the usage of Tyto in IBM's Websphere products. Designed special indexes and techniques for performance enhancement of RDF processing. |
+| Apr 2008 - Jul 2009 | Database Adapters for IBM InfoSphere Streams. | Software Engineer | IBM | Designed, prototyped and implemented adapters for integrating InfoSphere Streams, IBM's stream computing middleware, with IBM database servers.   |
+| Jul 2008 - Jul 2009 | Artemis First-of-a-kind Project with UOIT | Co-PI | IBM | Led the design and implementation of the Data Integration Manager, a keycomponent in the Artemis project. The Artemis project aims to monitor premature babies using streaming technology in order to detect critical conditions such as sepsis before they happen.  |
+| Jan 2006 - Jul 2009 | Semantic Search in Database and Information Retrieval Systems. | Co-PI | IBM | Researched algorithms for searching data using semantics from an ontology in the context of very large databases. |
+| Oct 2007 - Mar 2008 | Index Compression Line Item in IBM DB2 LUW Cobra Release. | Co-PI, Software Engineer | IBM | Designed, prototyped and benchmarked index compression schemes for IBM's DB2 database product. The resultant compression schemes achieved a compression rate of 50% which exceeded the targeted rate of 40%. |
+| Mar 2005 - Dec 2007 | Data management in a relational-XML model. | Co-PI | IBM | Researched methods for managing data using hybrid relational-XML databases exploiting the semi-structured properties of XML to address schema variability and evolution. |
+| Jan 2006 - Oct 2007 | UCLA Medical Center Electronic Medical Records. | Consultant | IBM | Designed and implemented the electronic medical records system for the four-hospital system that exploits the hybrid relational-XML capabilities of IBM DB2 to address schema variability thus enabling sharing of medical data across different medical applications. |
+| Mar 2005 - Dec 2006 | XML Schema Evolution. | Co-PI | IBM | Studied the problem of XML schema evolution with a particular focus on how schema evolution will impact applications and how applications need to evolve with the schema. One component of this project is the development of a XML schema difference tool. |
+| Jun 2001 - Dec 2006 | XML Path Selectivity. | Ph.D. Student, Co-PI | Duke University, IBM | Researched algorithms for collecting, storing and exploiting statistics for query optimization in native XML databases without scanning the underlying data. Started as an internship project at IBM T. J.Watson Research Center. |
+| Oct 2004 - Jun 2006 | IBM DB2XML Product Development. | Software Engineer, Feature Owner | IBM | Developed the XML runstats component in IBM DB2 v9.1 (Viper). In contrast to prototyping, this is actual product development work encompassing design, documentation, coding, testing, and defect resolution. |
+| Jan 2005 - Dec 2005 | Merrill Lynch Derivative Trading System. | Consultant | IBM | Designed the FpML storage system for ML's derivative trading system. Collaborated with Merrill Lynch's information architect to develop an information architecture that exploited hybrid relational-XML data models to address the schema variability problem in financial derivative data. |
+| Sep 2003 - Dec 2004 | Classification-based Histograms. | Ph.D. Student | Duke University | Researched and designed a histogram technique that used Bayesian classifiers to remember the values associated with a bucket approximately. Such histograms can be used to store statistics for database query optimization. |
+| Jul 2003 - Oct 2004 | Self-Adaptive Set of Histograms. | Ph.D. Student | Duke University | Researched an novel algorithm that exploits a set of histograms to store statistics for relational database query optimization without scanning the underlying data.  Statistical graphical models are used to learn which attributes to build histograms on and how to build these histograms. |
+| Jun 2003 - Sep 2003 | IBM DB2XML Product Prototyping. | Research Intern | IBM | Prototyped the runstats routine in DB2XML, IBM's new native XML DBMS. The runstats routine collects XML data statistics used in query optimization. Internship project at IBM T. J. Watson Research Center.  |
+| Mar 2002 - May 2002 | Finding Motifs from Gene Expression and Sequence Data. | Ph.D. Student | Duke University | Designed an efficient algorithm to find candidate motifs in upstream regions by combining information from both gene expression data and gene sequencing data. Course project for graduate level course, Computational Functional Genomics. Collaborators: Allister Bernard and Ryan Deering. |
+| May 2000 - May 2001 | Updating Web Indexes. | Research Intern | IBM | Researched algorithms for keeping inverted indexes used by internet search engines up-to-date. Started as an internship project at IBM T. J. Watson Research Center, this research produced the novel landmark-diff method (published in WWW 2003) for updating web indexes. |
+| Sep 2000 - Nov 2000 | Pixel Ordering with Markov Decision Processes(MDPs). | Ph.D. Student | Duke University | Researched the use of Markov Decision Processes to find an optimal path to traverse all the pixels of an image for optimal compression using a predictive encoder. Course project for graduate-level course, Markov Decision Processes. |
+| Mar 2000 - May 2000 | Using Prediction to Manage Power-Aware Memory. | Ph.D. Student | Duke University | Researched the application of different prediction methods to the prediction of memory usage patterns for poweringup/down of memory chips. Course project for graduate-level course, Operating Systems. Collaborators: Martin Gilbert. |
+| Nov 1999 - Mar 2000 | Selectivity Estimation in Spatial Database. | Ph.D. Student | Duke University | Conducted research on using wavelets to compress sparse 2D histograms that are used in query optimization in spatial databases. Collaborators: Jeffrey S.Vitter (Duke) and Min Wang (IBM). |
+| Jul 1998 - Aug 1999 | Image Compression Research. | M.Sc. Student | National University of Singapore | Conducted research on image compression techniques using predictive-differential coding, discrete cosine transform (DCT), wavelet transforms, hybrid transforms and pixel ordering. Advisor: Philip M.Long. |
+| Jul 1997 - Jun 1998 | Mobile-IP Research. | B.Sc. Project | National University of Singapore | Implemented RFC 2290 MIPv4 Option for PPP IPCP on Linux's PPP source. The scope of the project covers issues related to the inter-working of the MIPv4 protocol and the PPP protocol. This is the first implementation of this RFC in the world. |
+| Jul 1997 - Dec 1997 | Cryptanalysis Research. | M.Sc. Student | National University of Singapore | Implemented and benchmarked the linear cryptanalysis method (Mitsuru Matsui) and the differential cryptanalysis method on a reduced rounds DES. Course project for the graduate-level course, Cryptographic Systems.  |
+| Jul 1997 - Dec 1997 | Parallel Matrix Multiplication. | M.Sc. Student | National University of Singapore | Implemented and benchmarked parallel versions of a block-matrix multiplication algorithm and the Strassen's matrix multiplication algorithm using the Message Passing Interface (MPI) standard. Course project for the graduate-level class, Parallel andDistributed Algorithms. |
+
+## Martial Artist
+
+*Studying, training and teaching martial arts is a big part of my life. I
+started learning **Chen Style Taijiquan** in Singapore from Sifu Chen
+Hui-Qiu and Sifu Hu Su-Tan in 1993. I was then seconded to study under
+Grandmaster Zhu Tian-Cai for several years even during my doctoral studies at
+Duke University. I met [Sifu Sam Chin](https://iliqchuan.com/grand-master-sam-fs-chin/) in 2004 at a park in Manhattan's Chinatown
+on a Sunday and have since studied the art of **I Liq Chuan** with him.
+In Honolulu, I briefly dabbled in edge and blunt weapons while studying **Kalis Illustrissimo** with Lowell Manabe from 2017 to 2018.*
+
+![Photo: Kuala Lumpur, Malaysia, 2010. Starting bottom left: Kelley, Lipyeow, Ion, Sigong Chin Lik Keong, Hsin, Andy, Johnny.](<https://lipyeow.github.io/home/img/sigong.jpg>)
+
+Photo: Kuala Lumpur, Malaysia, 2010. Starting bottom left: Kelley, Lipyeow, Ion, Sigong Chin Lik Keong, Hsin, Andy, Johnny.
+
+### I Liq Chuan 意力拳
+
+I consider **I Liq Chuan** my primary art. As an internal martial art, I Liq Chuan's curriculum is the Ph.D. program of martial arts: not only does it cover mechanics and physical movement principles, but it dives into the cognitive processes of learning and of the interaction between you and your opponents.
+
+I Liq Chuan was founded by Sigong Chin Lik Keong in Kuala Lumpur, Malaysia, synthesizing and distilling the various chinese martial arts traditions he had learned. The above-mentioned curriculum was the culmination of decades of teaching by Sifu Sam (Fan Siong) Chin after he emigrated to the United States. Note that the curriculum defers from those from other branches of I Liq Chuan.
+
+I have taught I Liq Chuan since 2007: in New York (2007-2009), in Honolulu (2009-2019), in Fremont, CA (2020-2022) and Dublin, CA (2022-Present). I have also organized I Liq Chuan workshops by Sifu Sam Chin in Honolulu between 2010 to 2015.
+
+![Photo: Honolulu, HI, 2019. Lipyeow, Rod, and Lowell](<https://lipyeow.github.io/home/img/20190609_kalis.jpg>)
+
+Photo: Honolulu, HI, 2019. Lipyeow, Rod, and Lowell
+
+### Kalis Illustrissimo
+
+A fortuitous meeting of Lowell Manabe and Rod Watson practising Kalis Illustrissimo at Noelani Elementary School in Honolulu, HI, led to two years of weapons training with Lowell Manabe. Lowell Manabe studied under various Balintawak teachers and the Kalis Illustrissimo group under Tony Diego in the Philippines. The beauty of the escrima framework is the distillation of all blunt-and-edge, long-and-short weapons into a set of unifying principles.
+
+![Photo: Durham, NC, 2001. Starting middle row left: Johnny, Genevieve, Jay, CP Ong, GM Zhu Tian Cai, Lipyeow, and Olivia.](<https://lipyeow.github.io/home/img/jk-ztc01.JPG>)
+
+Photo: Durham, NC, 2001. Starting middle row left: Johnny, Genevieve, Jay, CP Ong, GM Zhu Tian Cai, Lipyeow, and Olivia.
+
+### Chen Style Taijiquan 陳氏太極拳
+
+I started learning Chen style Taijiquan at a class in Yishun, Singapore in circa 1993. I am grateful to my teachers Chen Hui-Qiu and Hu Su-Tan for cultivating my interest and for their meticulous instruction in the nuances of Chen style Taijiquan. A few years later, my primary teachers recommended that I study under GM Zhu Tian-Cai, one of the four tigers or buddha warriors of Chen village Taijiquan.
+
+I have taught Taijiquan as a teaching assistant in Singapore from 1995 to 1999. During my graduate studies at Duke University between 1999 and 2004, I started a Taijiquan Club, taught Chen Style Taijiquan, and organized several workshops for GM Zhu Tian-Cai.
+
+## Chat UI
+
+This tab is a chatbot that answers questions about this site.

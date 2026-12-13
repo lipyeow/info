@@ -1,0 +1,21 @@
+# Lipyeow Lim (林立耀)
+
+> Computer scientist, educator and software engineer by profession, and a martial artist by avocation. Based in Dublin, CA, USA.
+
+This is Lipyeow Lim's home page, https://lipyeow.github.io/info/. It has these tabs: Computer Scientist, Educator, Software Engineer, Martial Artist, Chat UI.
+
+## Content
+
+- [Full content as Markdown](<https://lipyeow.github.io/info/llms-full.txt>): every tab, with every table's rows
+- [Home page](<https://lipyeow.github.io/info/>)
+
+## Data
+
+- [Scientific articles I have (co-)authored](<https://lipyeow.github.io/info/data/pubs.json>): Computer Scientist tab, 53 rows, JSON
+- [Students I have had the privilege of mentoring](<https://lipyeow.github.io/info/data/students.json>): Educator tab, 19 rows, JSON
+- [Undergraduate and graduate courses I have taught](<https://lipyeow.github.io/info/data/teaching.json>): Educator tab, 35 rows, JSON
+- [Interesting projects I have worked on](<https://lipyeow.github.io/info/data/projects.json>): Software Engineer tab, 40 rows, JSON
+
+## Elsewhere
+
+- [www.linkedin.com/in/lipyeowlim](<https://www.linkedin.com/in/lipyeowlim>)
