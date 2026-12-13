@@ -94,9 +94,9 @@ shadow DOM parts or CSS variables. New elements must do the same, and should use
 - `vite.config.ts` sets `base: '/info/'` because the site is served from a repo sub-path. Vite
   rewrites the script URL in `index.html`, but the favicon link is hard-coded with `/info/`.
 - `npm run build` runs `tsc` (type-check only, `noEmit`; it checks `src/`, `tests/`, `scripts/` and
-  both config files) and then `vite build`
-  into `dist/`. Files in `public/` are copied as is.
-- `npm run deploy` publishes `dist/` to the `gh-pages` branch with the `gh-pages` package.
+  both config files) and then `vite build` into `dist/`. Files in `public/` are copied as is.
+- `npm run deploy` runs `npm run test:all` (type-check, lint, all tests), builds, then publishes
+  `dist/` to the `gh-pages` branch with the `gh-pages` package.
 
 ## Known limitations
 

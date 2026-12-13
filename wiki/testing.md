@@ -6,7 +6,7 @@ against the production build.
 ```sh
 npm test               # Vitest: unit and spec tests (seconds)
 npm run test:e2e       # Playwright: builds, serves on port 4174, runs browser + screenshot tests
-npm run test:all       # both; `npm run deploy` runs this first
+npm run test:all       # type-check, lint, then both; `npm run deploy` runs this first
 ```
 
 ## Expected values come from the spec

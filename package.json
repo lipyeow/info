@@ -48,8 +48,8 @@
     "vitest": "^5.1.2"
   },
   "simple-git-hooks": {
-    "pre-commit": "npx lint-staged",
-    "pre-push": "npm run typecheck && npm test"
+    "pre-commit": "sh scripts/git-hook.sh npx lint-staged",
+    "pre-push": "sh scripts/git-hook.sh sh -c \"npm run typecheck && npm test\""
   },
   "lint-staged": {
     "*.{ts,js}": [
