@@ -24,7 +24,7 @@
     "@tanstack/lit-table": "^8.21.0",
     "@tanstack/table-core": "^8.21.0",
     "lit": "^3.3.3",
-    "marked": "^15.0.0"
+    "marked": "^18.4.1"
   },
   "engines": {
     "node": ">=26"
