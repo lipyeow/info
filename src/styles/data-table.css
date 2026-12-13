@@ -77,7 +77,8 @@
 }
 
 .data-table-table th {
-  background-color: var(--color-surface-muted);
+  background-color: var(--color-accent-soft);
+  color: var(--color-accent);
   padding: 10px 8px;
   text-align: left;
   font-weight: 600;
@@ -88,7 +89,7 @@
 }
 
 .data-table-table th:hover {
-  background-color: var(--color-surface-hover);
+  background-color: var(--color-accent-soft-hover);
 }
 
 .data-table-table th .sort-indicator {

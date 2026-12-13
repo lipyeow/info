@@ -1,6 +1,7 @@
 /* ── Color palette ────────────────────────────────────
    "Ink on paper": warm off-white background, near-black text,
-   one deep ink-blue accent, and hairline warm-grey borders.
+   a deep ink-blue accent, a muted gold highlight for decoration,
+   and hairline warm-grey borders.
    Use these variables instead of hard-coded colors. */
 :root {
   --color-bg: #FAF9F7;            /* page background */
@@ -19,7 +20,9 @@
 
   --color-accent: #2C4A78;        /* links, active tab, buttons */
   --color-accent-hover: #1F365A;
-  --color-accent-soft: #E8EDF4;   /* user chat bubbles */
+  --color-accent-soft: #E8EDF4;   /* tab bar, table headers, user chat bubbles */
+  --color-accent-soft-hover: #DCE4EF;
+  --color-highlight: #C29240;     /* muted gold: decorative rules only, never text */
   --color-on-accent: #FFFFFF;
 
   --color-danger: #A3342E;
@@ -90,6 +93,36 @@ a:hover {
   clear: both;
 }
 
+/* Headings: name in the header, and section headings in the tabs */
+.header-row h1 {
+  color: var(--color-accent);
+}
+
+.tab-panel h2 {
+  color: var(--color-accent);
+  /* Sit beside floated images, so the rule below isn't hidden behind them */
+  display: flow-root;
+}
+
+.tab-panel h2::after {
+  content: '';
+  display: block;
+  width: 48px;
+  height: 3px;
+  margin-top: 6px;
+  border-radius: 2px;
+  background-color: var(--color-highlight);
+}
+
+/* Headings inside chatbot replies keep the plain style */
+.tab-panel .chat-markdown h2 {
+  color: inherit;
+}
+
+.tab-panel .chat-markdown h2::after {
+  content: none;
+}
+
 /* A2UI Image */
 .a2ui-image {
   margin: 0;
@@ -104,8 +137,8 @@ a:hover {
 /* Tabs */
 .tab-bar {
   display: flex;
-  background-color: var(--color-bg);
-  border-bottom: 1px solid var(--color-border);
+  background-color: var(--color-accent-soft);
+  border-radius: 6px;
   overflow-x: auto;
   position: sticky;
   top: 0;
@@ -127,22 +160,23 @@ a:hover {
 }
 
 .tab-bar button:hover {
-  color: var(--color-text);
+  color: var(--color-accent);
 }
 
 .tab-bar button.active {
   font-weight: 600;
-  color: var(--color-text);
+  color: var(--color-accent);
 }
 
 .tab-bar button.active::after {
   content: '';
   position: absolute;
-  bottom: -1px;
-  left: 0;
-  right: 0;
-  height: 2px;
-  background-color: var(--color-accent);
+  bottom: 0;
+  left: 16px;
+  right: 16px;
+  height: 3px;
+  border-radius: 2px;
+  background-color: var(--color-highlight);
 }
 
 .tab-panel {
