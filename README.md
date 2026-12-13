@@ -17,7 +17,7 @@ and has no backend.
 
 | | |
 |---|---|
-| Stack | TypeScript, Lit 3, Vite 6, `@tanstack/lit-table`, `marked` |
+| Stack | TypeScript, Lit 3, Vite 8, `@tanstack/lit-table`, `marked` |
 | Node | 26 (LTS), pinned in `.nvmrc` and required by `engines` in `package.json`. Run `nvm use` (or `nvm install` the first time). |
 | Page content | `src/app-spec.ts` |
 | Table data | `public/data/*.json` |
@@ -33,8 +33,8 @@ npm run dev        # http://localhost:5173/info/
 ```
 
 npm 11 (bundled with Node 26) skips install scripts until you approve them, and warns about
-`esbuild` and `fsevents`. You don't need to approve them: the build, preview and dev server all
-work without them.
+`fsevents` and `simple-git-hooks`. You don't need to approve them: the build, preview and dev
+server work without `fsevents`, and the `prepare` script installs the git hooks anyway.
 
 | Script | What it does |
 |---|---|
